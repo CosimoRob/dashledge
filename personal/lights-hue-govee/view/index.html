@@ -6,9 +6,11 @@
 <title>Lights &amp; Climate</title>
 <link rel="stylesheet" href="frasca.css">
 <link rel="stylesheet" href="style.css">
+<script defer src="glow.js"></script>
 <script defer src="view.js"></script>
 </head>
 <body>
+<canvas id="glow" aria-hidden="true"></canvas>
 <main>
   <header>
     <nav id="tabs" aria-label="Rooms"><i id="marker" aria-hidden="true"></i></nav>
@@ -28,7 +30,21 @@
     <div id="pager" hidden><button class="f-button" id="next" type="button" aria-label="More lights">→</button><button class="f-button" id="back" type="button" aria-label="Earlier lights">←</button></div>
   </div>
   <section id="page" hidden></section>
-  <p id="loading">Finding your lights</p>
+  <div id="loading"><div class="aperture"><svg class="on-dark" xmlns="http://www.w3.org/2000/svg" viewBox="-5 -5 171.8034 110" aria-hidden="true">
+  <g fill="none" stroke="#FFFFFF" stroke-width="1.618034">
+    <rect width="161.8034" height="100"/>
+    <path d="M100 0V100M100 61.8034H161.8034M123.6068 61.8034V100" opacity=".382"/>
+    <path d="M0 100A100 100 0 0 1 100 0A61.8034 61.8034 0 0 1 161.8034 61.8034A38.1966 38.1966 0 0 1 123.6068 100A23.6068 23.6068 0 0 1 100 76.3932"/>
+  </g>
+  <circle cx="100" cy="61.8034" r="2.618034" fill="#B32025"/>
+</svg><svg class="on-light" xmlns="http://www.w3.org/2000/svg" viewBox="-5 -5 171.8034 110" aria-hidden="true">
+  <g fill="none" stroke="#101936" stroke-width="1.618034">
+    <rect width="161.8034" height="100"/>
+    <path d="M100 0V100M100 61.8034H161.8034M123.6068 61.8034V100" opacity=".382"/>
+    <path d="M0 100A100 100 0 0 1 100 0A61.8034 61.8034 0 0 1 161.8034 61.8034A38.1966 38.1966 0 0 1 123.6068 100A23.6068 23.6068 0 0 1 100 76.3932"/>
+  </g>
+  <circle cx="100" cy="61.8034" r="2.618034" fill="#B32025"/>
+</svg></div><p>Finding your lights</p></div>
   <p id="empty" hidden></p>
 </main>
 <p id="toast" role="status"></p>

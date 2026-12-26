@@ -7,6 +7,9 @@ One touch page for every light and the thermostat.
 - **Scenes:** your Hue scenes by room, with their colors. A Govee light's own scenes are in its color picker.
 - **Rooms and zones:** dim, color or switch a whole room.
 - **Look:** the FRASCA design system, edition 2.0. **FRASCA theme** in settings offers Midnight, Porcelain and Cerulean. Tokens and fonts come from CosimoRob/FRASCA. The only other colors are the lights' own.
+- **Room glow:** the page behind the controls is lit by your lights, in their colors and at their levels. **Room glow** in settings offers Full, Soft and Off. It draws only while something changes.
+- **Corners:** **Corners** in settings offers Rounded (the FRASCA product radius) and Square (the FRASCA brand corner).
+- **Motion:** every movement answers a touch or a change in a light, on the FRASCA timing scale. Reduce Motion on the Mac turns it off.
 - **Fit:** faders use one or two rows to fill the tile. Rooms that don't fit are under **More**, and extra lights are behind the arrows. Short tiles use bars.
 - **Unreachable:** lights without power or signal move there, and return by themselves.
 
@@ -34,4 +37,4 @@ Each connection works alone.
 
 Hue and Govee handling is adapted from [LumoBar](https://github.com/petrfilip/LumoBar) and LampControl (MIT). See LICENSE. Not made by or affiliated with Signify, Govee or Google.
 
-The interface uses the FRASCA type faces: STIX General and DejaVu Sans, under the licenses in `view/fonts`.
+The interface uses the FRASCA type faces: STIX General and DejaVu Sans, under the licenses in `view/fonts`. The Phi Aperture on the loading screen is Rob Frasca's mark. The MIT license here does not cover it.

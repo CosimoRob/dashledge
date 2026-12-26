@@ -20,6 +20,13 @@ function whiteOf(k) {
   const x = limit((k - a[1]) / (b[1] - a[1]), 0, 1), to = channels(b[2]);
   return `rgb(${channels(a[2]).map((c, n) => Math.round(c + (to[n] - c) * x)).join()})`;
 }
+const rgbOf = l => (l.color ? [5, 3, 1].map(n => { const q = (n + l.color.h / 60) % 6; return 255 * (1 - l.color.s / 100 * Math.max(0, Math.min(q, 4 - q, 1))); }) : rgbText(whiteOf(l.k || 2700)));
+const rgbText = c => (c[0] === '#' ? channels(c) : c.match(/[\d.]+/g).slice(0, 3).map(Number));
+const T = [100, 161.803, 261.803, 423.607, 685.41], ARRIVE = 'cubic-bezier(.16,1,.3,1)';
+// Where the last touch was, as a part of the page's width: changes spread out from there.
+let origin = 0;
+addEventListener('pointerdown', e => { origin = e.clientX / innerWidth; }, true);
+const spread = el => { const b = el.getBoundingClientRect(); return Math.min(T[3], Math.abs((b.left + b.width / 2) / innerWidth - origin) * T[4]); };
 const css = l => (l.color ? tint(l.color) : whiteOf(l.k || 2700));
 
 // Lights that can't be reached never sit among the ones that can.
@@ -79,9 +86,20 @@ const size = () => ({w: innerWidth / scale(), h: innerHeight / scale()});
 const upright = () => settings.sliders !== 'horizontal' && size().h >= 330;
 
 function tile(id) {
-  const t = {el: make('article', 'light'), track: make('div', 'track'), fill: make('i', 'fill'), level: make('span', 'level'), name: make('p', 'name'), value: 0, up: upright()};
+  const t = {id, el: make('article', 'light'), track: make('div', 'track'), fill: make('i', 'fill'), level: make('span', 'level'), name: make('p', 'name'), value: 0, up: upright()};
   const keys = make('div', 'keys');
-  t.power = press('f-switch', undefined, () => { const l = light(id); if (l) command('set', {id, on: !l.on}, id); });
+  t.power = press('f-switch', undefined, () => {
+    const l = light(id);
+    if (!l) return;
+    // The light answers the finger at once; the next reading confirms it.
+    const on = t.power.getAttribute('aria-checked') !== 'true';
+    t.held = Date.now() + 900;
+    t.power.setAttribute('aria-checked', String(on));
+    t.el.style.setProperty('--wait', '0ms');
+    paint(t, on ? l.bri || 100 : 0);
+    if (on) Glow.pulse(id);
+    command('set', {id, on}, id).then(() => setTimeout(render, 950));
+  });
   t.power.setAttribute('role', 'switch');
   t.power.append(make('i'));
   t.dot = press('dot', undefined, () => openPicker(id, t.dot));
@@ -113,6 +131,13 @@ function paint(t, v) {
   const u = scale(), high = t.track.clientHeight * v / 100, sits = t.up ? high > 38 * u : t.track.clientWidth * v / 100 > 84 * u;
   t.el.classList.toggle('lit', v > 0 && sits);
   if (t.up) t.level.style.setProperty('--rise', v > 0 && !sits ? high : 0);
+  const l = light(t.id);
+  if (l) {
+    const rgb = t.rgb || rgbOf(l);
+    Glow.set(t.id, rgb, v / 100);
+    // Deep colors take light figures.
+    t.el.classList.toggle('deep', [.2126, .7152, .0722].reduce((n, k, i) => n + k * (rgb[i] / 255) ** 2.2, 0) < .2);
+  }
   if (t.drag) { t.drag.setAttribute('aria-valuenow', v); t.drag.setAttribute('aria-valuetext', t.level.textContent); }
 }
 
@@ -173,22 +198,22 @@ function fader(t) {
 }
 const sizes = new ResizeObserver(entries => { for (const e of entries) for (const t of tiles.values()) if (t.drag === e.target && !t.el.classList.contains('live')) { paint(t, t.value); t.sync(); } });
 
-function drawTile(l, index) {
+function drawTile(l) {
   let t = tiles.get(l.id);
   if (!t) tiles.set(l.id, t = tile(l.id));
   const error = errors.get(l.id);
   t.name.textContent = error?.message || l.name;
   t.name.classList.toggle('fail', !!error);
   t.name.title = l.name;
-  t.power.setAttribute('aria-checked', String(l.on));
+  if (Date.now() > (t.held || 0)) t.power.setAttribute('aria-checked', String(l.on));
   t.power.setAttribute('aria-label', l.name);
   t.dot.setAttribute('aria-label', 'Color of ' + l.name);
   t.dot.hidden = !l.can.color && !l.can.k;
   t.control.setAttribute('aria-label', 'Brightness of ' + l.name);
   t.control.style.pointerEvents = l.can.bri ? '' : 'none';
-  t.el.style.setProperty('--c', css(l));
-  // After a scene, the levels move across the board one after another.
-  t.el.style.setProperty('--wait', swept ? Math.min(index, 7) * 61.803 + 'ms' : '0ms');
+  if (!(target && Date.now() < choosing)) { t.el.style.setProperty('--c', css(l)); t.rgb = rgbOf(l); }
+  // After a scene, the levels change outward from the card that was tapped.
+  t.el.style.setProperty('--wait', swept && t.el.isConnected ? spread(t.el) + 'ms' : '0ms');
   if (Date.now() > (t.held || 0) && !t.pump.busy) {
     paint(t, l.on ? l.bri || 100 : 0);
     if (!l.can.bri) t.level.textContent = l.on ? 'On' : 'Off';
@@ -235,8 +260,51 @@ function climateTile(i) {
     sets.append(box);
   }
   top.append(t.b, t.small);
-  t.el.append(top, t.temp, sets, t.modes);
+  const face = make('div', 'face');
+  t.marks = dial(face);
+  face.append(t.temp);
+  t.el.append(top, face, sets, t.modes);
   return t;
+}
+
+const LOW = 10, HIGH = 290 / 9, MARKS = 61;   // 50 to 90 °F
+function dial(face) {
+  const box = make('div', 'dial'), marks = [], node = (tag, set) => { const n = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in set) n.setAttribute(k, set[k]); return n; };
+  const svg = node('svg', {viewBox: '0 0 214 214', 'aria-hidden': 'true'});
+  for (let i = 0; i < MARKS; i++) marks.push(node('line', {x1: 107, x2: 107, y1: 5, y2: 21, transform: `rotate(${-130 + i * 260 / (MARKS - 1)} 107 107)`}));
+  svg.append(...marks); box.append(svg); face.append(box);
+  box.style.setProperty('--warm', WHITES[0][2]);
+  return marks;
+}
+function turnDial(t, c, aims) {
+  const at = v => (v === undefined ? null : Math.round(limit((v - LOW) / (HIGH - LOW), 0, 1) * (MARKS - 1)));
+  const now = at(c.temp ?? LOW), heat = at(aims.heat), cool = at(aims.cool);
+  t.marks.forEach((m, i) => {
+    const warm = heat !== null && heat > now && i >= now && i <= heat, cold = cool !== null && cool < now && i <= now && i >= cool;
+    m.classList.toggle('lit', warm || cold || i === now);
+    m.classList.toggle('warm', warm);
+    m.classList.toggle('aim', i === heat || i === cool);
+    m.style.setProperty('--d', (warm || cold ? Math.min(Math.abs(i - now) * 24, T[3]) : 0) + 'ms');
+  });
+}
+// Digits that change roll the way the number went.
+function roll(el, text) {
+  const was = el.dataset.text;
+  if (was === text) return;
+  el.dataset.text = text;
+  const up = parseFloat(text) >= parseFloat(was), same = was?.length === text.length;
+  el.replaceChildren(...[...text].map((ch, i) => {
+    const cell = make('span', '', ch);
+    if (!same || was[i] === ch || calm.matches) return cell;
+    const now = make('i', '', ch), old = make('i', '', was[i]);
+    now.style.cssText = 'display:inline-block;font-style:normal';
+    old.style.cssText = 'position:absolute;left:0;top:0;font-style:normal';
+    old.setAttribute('aria-hidden', 'true');
+    cell.replaceChildren(now, old);
+    now.animate([{transform: `translateY(${up ? 100 : -100}%)`}, {transform: 'none'}], {duration: T[3], easing: ARRIVE});
+    old.animate([{transform: 'none'}, {transform: `translateY(${up ? -100 : 100}%)`}], {duration: T[3], easing: ARRIVE, fill: 'forwards'}).finished.then(() => old.remove(), () => {});
+    return cell;
+  }));
 }
 
 function drawClimate(c) {
@@ -247,15 +315,17 @@ function drawClimate(c) {
   t.b.textContent = c.name;
   t.small.classList.toggle('fail', !!error);
   t.small.textContent = error?.message || {heating: 'Heating now', cooling: 'Cooling now', fan: 'Fan on', idle: 'Holding'}[c.running] || (c.mode === 'off' ? 'Off' : 'On');
-  t.temp.textContent = shown(c.temp) + '°';
+  roll(t.temp, shown(c.temp) + '°');
+  const aims = {};
   t.temp.setAttribute('aria-label', 'Now ' + shown(c.temp) + ' degrees');
   for (const kind of ['heat', 'cool']) {
     const s = t.steppers[kind], value = t.pending[kind] ?? c[kind];
     s.box.hidden = c[kind] === null || (c.mode !== kind && c.mode !== 'auto');
-    s.value.textContent = shown(value) + '°';
+    if (!s.box.hidden) { aims[kind] = value; roll(s.value, shown(value) + '°'); }
     s.less.disabled = value <= c.limits[kind][0] + .01;
     s.more.disabled = value >= c.limits[kind][1] - .01;
   }
+  turnDial(t, c, aims);
   const key = JSON.stringify([c.modes, c.mode]);
   if (key !== t.modeKey) {
     t.modeKey = key;
@@ -270,13 +340,19 @@ function drawClimate(c) {
 
 // ---- Scenes ----
 
-async function recall(args) {
+async function recall(args, from, colors) {
   swept = true;
+  const b = from?.getBoundingClientRect();
+  if (b && colors?.length) Glow.wave((b.left + b.width / 2) / innerWidth, (b.top + b.height / 2) / innerHeight, colors.map(rgbText));
   await command('scene', args);
   setTimeout(() => { swept = false; }, 1500);
 }
-function sceneCard(s) {
-  const b = press('scene', undefined, () => recall({id: s.id})), colors = make('span', 'colors');
+function sceneCard(s, order = 0) {
+  const b = press('scene', undefined, () => recall({id: s.id}, b, s.colors)), colors = make('span', 'colors');
+  // Only a card that was not on the page arrives; a refreshed one just changes.
+  if (!document.querySelector(`[data-scene="${CSS.escape(s.id)}"]`)) b.classList.add('enter');
+  b.dataset.scene = s.id;
+  b.style.setProperty('--i', order);
   colors.style.padding = 0;
   for (const c of s.colors.length ? s.colors : ['var(--f-soft)']) { const i = make('i'); i.style.background = c; colors.append(i); }
   b.append(colors, make('span', '', s.name));
@@ -337,6 +413,14 @@ function choose(change) {
   if (change.color) picked = change.color;
   showPicked(change.k ? whiteOf(change.k) : tint(picked), !change.k);
   if (change.k) $('white').value = change.k;
+  // The lights on the board and in the room take the color as it is chosen.
+  for (const l of targetLights()) {
+    const t = tiles.get(l.id);
+    if (!t || target === 'room' && !l.on || !(change.color ? l.can.color : l.can.k)) continue;
+    const next = change.color ? {color: change.color} : {k: change.k};
+    t.el.style.setProperty('--c', css(next)); t.rgb = rgbOf(next);
+    Glow.set(t.id, t.rgb, (t.value || 60) / 100);
+  }
   paintPump.push(change);
 }
 function showPicked(color, onWheel) {
@@ -400,9 +484,10 @@ function drawPicker() {
   showPicked(css(l), !!l.color);
 }
 
+let nth = 0;
 const swatch = (kind, name, color, change) => {
   const b = press('swatch', undefined, () => choose(change));
-  b.dataset.kind = kind; b.style.setProperty('--c', color); b.setAttribute('aria-label', name); b.title = name;
+  b.dataset.kind = kind; b.style.setProperty('--i', nth++); b.style.setProperty('--c', color); b.setAttribute('aria-label', name); b.title = name;
   return b;
 };
 $('swatches').append(...COLORS.map(([n, h, s]) => swatch('color', n, tint({h, s}), {color: {h, s}})), ...WHITES.map(([n, k, c]) => swatch('white', n, c, {k})));
@@ -438,6 +523,33 @@ function place(parent, nodes) {
   }
   for (const t of tiles.values()) if (t.drag && t.el.isConnected) t.sync();
 }
+
+// Lights that come into view fill from nothing, outward from the tap that brought them.
+let board = '';
+function arrive(list) {
+  const key = room + '|' + upright();
+  if (key === board) return;
+  board = key;
+  if (calm.matches) return;
+  for (const l of list) {
+    const t = tiles.get(l.id), delay = spread(t.el);
+    if (t.el.getBoundingClientRect().left > innerWidth) continue;
+    t.el.animate([{opacity: 0, transform: 'translateY(27.416px)'}, {}], {duration: T[3], delay: delay * .618, easing: ARRIVE, fill: 'backwards'});
+    t.fill.animate([{transform: t.up ? 'translateY(100%)' : 'translateX(-100%)'}, {}], {duration: T[4], delay, easing: ARRIVE, fill: 'backwards'});
+    if (l.on) setTimeout(() => Glow.pulse(l.id), delay);
+  }
+}
+
+// Each light shines from where its fader stands. On the other pages they share the width.
+function shine(list) {
+  const here = room !== 'scenes' && room !== 'lost', all = (here ? list : unique(rooms().filter(r => !r.zone).flatMap(r => r.lights))).slice(0, 48);
+  Glow.show(all.map((l, i) => {
+    const t = here && tiles.get(l.id), b = t && t.el.isConnected ? t.track.getBoundingClientRect() : null;
+    const at = b ? {x: (b.left + b.width / 2) / innerWidth, y: (b.top + b.height * (t.up ? .72 : .5)) / innerHeight} : {x: (i + .5) / all.length, y: 1};
+    return {id: l.id, rgb: t?.rgb || rgbOf(l), level: t ? t.value / 100 : l.on ? (l.bri || 100) / 100 : 0, ...at, sx: limit(.42 / Math.sqrt(all.length), .05, .26), sy: b ? Math.max(.3, b.height / innerHeight * .75) : .8};
+  }));
+}
+const themeColor = name => rgbText(getComputedStyle(document.documentElement).getPropertyValue(name).trim());
 
 function go(id) { room = id; $('board').scrollTo(0, 0); $('strip').scrollTo(0, 0); $('page').scrollTo(0, 0); render(); }
 
@@ -568,7 +680,12 @@ function drawPage(missing) {
 function render() {
   if (!data) return;
   const {w, h} = size();
-  document.documentElement.dataset.theme = settings.theme || 'midnight';
+  const root = document.documentElement.dataset, glow = {off: 0, soft: .55}[settings.glow] ?? 1;
+  root.theme = settings.theme || 'midnight';
+  root.corners = settings.corners || 'soft';
+  root.glow = glow ? 'on' : 'off';
+  Glow.theme(themeColor('--f-bg'), root.theme !== 'midnight', glow);
+  document.body.classList.toggle('tall', h - (w < 1200 ? 160 : 100) >= 400);
   document.body.classList.toggle('across', !upright());
   document.body.classList.toggle('low', h < 330);
   document.body.classList.toggle('narrow', w < 760 && h >= 330);
@@ -614,10 +731,30 @@ function render() {
   if (!special) fit(list.length);
   for (const t of tiles.values()) if (t.el.isConnected && !t.el.classList.contains('live')) { const said = t.level.textContent; paint(t, t.value); t.level.textContent = said; t.sync?.(); }
   drawPicker();
+  arrive(list);
+  shine(list);
+}
+{
+  let sliding = 0;
+  $('board').addEventListener('scroll', () => { clearTimeout(sliding); sliding = setTimeout(() => { if (data && !$('stage').hidden) shine(visible()); }, 90); });
 }
 
-$('roomOn').addEventListener('click', () => command('room', {id: room, on: true}));
-$('roomOff').addEventListener('click', () => command('room', {id: room, on: false}));
+// A whole room turns on or off as one wave from the button.
+function roomSwitch(on) {
+  for (const l of visible()) {
+    const t = tiles.get(l.id);
+    if (!t || l.on === on) continue;
+    const wait = spread(t.el);
+    t.held = Date.now() + 1500;
+    t.el.style.setProperty('--wait', wait + 'ms');
+    t.power.setAttribute('aria-checked', String(on));
+    paint(t, on ? l.bri || 100 : 0);
+    if (on) setTimeout(() => Glow.pulse(l.id), wait);
+  }
+  command('room', {id: room, on}).then(() => setTimeout(render, 1550));
+}
+$('roomOn').addEventListener('click', () => roomSwitch(true));
+$('roomOff').addEventListener('click', () => roomSwitch(false));
 $('roomColor').addEventListener('click', () => openPicker('room', $('roomColor')));
 $('roomRange').addEventListener('input', () => {
   masterHeld = Date.now() + 900;
@@ -633,3 +770,24 @@ Dashledge.onData(({data: d, error}) => {
   render();
 });
 Dashledge.subscribe(state => { settings = state?.settings || {}; render(); });
+
+// A sheen for the light in each fader, painted once into a picture.
+{
+  const c = document.createElement('canvas');
+  c.width = 1; c.height = 96;
+  const g = c.getContext('2d'), image = g.createImageData(1, 96);
+  for (let y = 0; y < 96; y++) image.data.set(y < 48 ? [255, 255, 255, 62 * (1 - y / 48) ** 1.6] : [16, 25, 54, 46 * ((y - 48) / 48) ** 1.6], y * 4);
+  g.putImageData(image, 0, 0);
+  document.documentElement.style.setProperty('--sheen', `url(${c.toDataURL()})`);
+}
+// While the lights are being found, the Aperture draws itself once: frame, construction, curve, point.
+if (!calm.matches) for (const svg of document.querySelectorAll('.aperture svg')) {
+  const [frame, lines, curve] = svg.querySelectorAll('rect,path'), point = svg.querySelector('circle');
+  for (const [n, delay, duration] of [[frame, 0, T[4]], [lines, T[2], T[3]], [curve, T[3], T[4]]]) {
+    n.setAttribute('pathLength', 1);
+    n.style.strokeDasharray = 1;
+    n.animate([{strokeDashoffset: 1}, {strokeDashoffset: 0}], {duration, delay, easing: 'cubic-bezier(.65,0,.35,1)', fill: 'backwards'});
+  }
+  point.style.transformBox = 'fill-box'; point.style.transformOrigin = 'center';
+  point.animate([{transform: 'scale(0)'}, {transform: 'none'}], {duration: T[2], delay: T[3] + T[4], easing: ARRIVE, fill: 'backwards'});
+}

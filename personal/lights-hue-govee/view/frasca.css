@@ -38,7 +38,9 @@
   --f-type-7:calc(86.214px*var(--u));
   --f-control-min:calc(44.361px*var(--u));
   --f-stroke:calc(1.618px*var(--u));
-  --f-radius:0px;
+  /* f-radius-soft: the product corner. The square brand corner stays available in settings. */
+  --f-radius:calc(10.472px*var(--u));
+  --f-radius-panel:calc(16.944px*var(--u));
   --f-radius-pill:100px;
   --f-duration-0:100ms;
   --f-duration-1:161.803ms;
@@ -51,13 +53,14 @@
   --font-mono:'SFMono-Regular', Consolas, 'Frasca Mono', monospace;
 }
 :root{--f-bg:#0b1229;--f-surface:#111d3b;--f-soft:#18284c;--f-ink:#edf4ff;--f-muted:#a0b2d1;--f-line:#33476d;--f-accent:#9eb3ff;--f-bright:#48b8f2;--f-onAccent:#101936;}
+:root[data-corners=square]{--f-radius:0px;--f-radius-panel:0px}
 :root[data-theme=porcelain]{--f-bg:#f4f8fd;--f-surface:#ffffff;--f-soft:#e8f0fb;--f-ink:#101936;--f-muted:#53627d;--f-line:#c9d6e9;--f-accent:#303f91;--f-bright:#168bcb;--f-onAccent:#ffffff;}
 :root[data-theme=cerulean]{--f-bg:#edf8fd;--f-surface:#fafdff;--f-soft:#d9f0fc;--f-ink:#0c2944;--f-muted:#42667d;--f-line:#b2d9ec;--f-accent:#086ba2;--f-bright:#168bcb;--f-onAccent:#ffffff;}
 
 /* Components, from components/bundle.css, at reading size for a display at arm's length. */
-.f-button{display:inline-flex;align-items:center;justify-content:center;gap:var(--f-space-2);min-width:var(--f-control-min);min-height:var(--f-control-min);padding:0 var(--f-space-3);border:1px solid var(--f-line);border-radius:var(--f-radius);background:var(--f-surface);color:var(--f-ink);font:var(--f-type-0)/1.2 var(--font-sans);white-space:nowrap;cursor:pointer;transition:border-color var(--f-duration-1) var(--f-ease-arrive),background var(--f-duration-1) var(--f-ease-arrive)}
+.f-button{display:inline-flex;align-items:center;justify-content:center;gap:var(--f-space-2);min-width:var(--f-control-min);min-height:var(--f-control-min);padding:0 var(--f-space-3);border:1px solid var(--f-line);border-radius:var(--f-radius);background:var(--f-surface);color:var(--f-ink);font:var(--f-type-0)/1.2 var(--font-sans);white-space:nowrap;cursor:pointer;transition:transform var(--f-duration-2) var(--f-ease-arrive),border-color var(--f-duration-1) var(--f-ease-arrive),background var(--f-duration-1) var(--f-ease-arrive)}
 .f-button:hover,.f-button.edge-pressed{border-color:var(--f-accent)}
-.f-button.edge-pressed,.f-button:active{background:var(--f-soft)}
+.f-button.edge-pressed,.f-button:active{background:var(--f-soft);transform:scale(.955);transition-duration:var(--f-duration-0)}
 .f-button[aria-pressed=true]{border-color:var(--f-accent);color:var(--f-accent)}
 .f-button--primary{background:var(--f-accent);border-color:var(--f-accent);color:var(--f-onAccent)}
 .f-button--primary.edge-pressed,.f-button--primary:active{background:var(--f-accent);filter:brightness(1.1)}
@@ -70,4 +73,6 @@
 .f-switch[aria-checked=true] i{background:var(--f-accent)}
 .f-switch[aria-checked=true] i::before{transform:translateX(calc(16.944px*var(--u)))}
 .f-label{font:calc(13px*var(--u))/1.4 var(--font-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--f-muted)}
+.f-switch.edge-pressed i::before{width:calc(24px*var(--u))}
+.f-switch[aria-checked=true].edge-pressed i::before{transform:translateX(calc(12.4px*var(--u)))}
 :focus-visible{outline:2px solid var(--f-bright);outline-offset:4px}

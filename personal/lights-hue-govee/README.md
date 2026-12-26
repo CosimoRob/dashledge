@@ -1,6 +1,12 @@
 # Lights & Climate for Dashledge: Philips Hue, Govee and Nest
 
-Shows your Hue rooms and Govee lights on one touch page. On and off, brightness, color and white warmth.
+One touch page for every light and the thermostat.
+
+- **Faders:** drag up or down to dim, tap to set a level, drag to the bottom for off. In this widget's settings, **Light sliders** changes them to horizontal bars.
+- **Color:** tap a light's color dot for a wheel, swatches, white warmth, color loop and blink. **Color picker** in settings picks the wheel, the swatches or both. On the touch display, tap the wheel or drag the Hue and Strength sliders.
+- **Scenes:** your Hue scenes by room, with their colors. A Govee light's own scenes are in its color picker.
+- **Rooms and zones:** dim, color or switch a whole room.
+- **Unreachable:** lights without power or signal move there, and return by themselves.
 
 ## Install
 

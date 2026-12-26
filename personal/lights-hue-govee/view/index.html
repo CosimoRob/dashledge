@@ -10,23 +10,45 @@
 <body class="dl-surface">
 <main>
   <header>
-    <nav id="tabs" aria-label="Rooms"></nav>
-    <p id="summary" aria-live="polite"></p>
-    <button class="dl-button" id="roomOn" type="button">Lights on</button>
-    <button class="dl-button" id="roomOff" type="button">Lights off</button>
+    <nav id="tabs" aria-label="Rooms"><i id="marker" aria-hidden="true"></i></nav>
+    <div id="master" hidden>
+      <span id="summary"></span>
+      <button class="dot" id="roomColor" type="button" aria-label="Color for these lights"><i></i></button>
+      <div class="bar" id="roomBar"><i class="fill"></i><input id="roomRange" type="range" min="1" max="100" data-edge-range aria-label="Brightness for these lights"></div>
+      <button class="dl-button" id="roomOn" type="button">All on</button>
+      <button class="dl-button" id="roomOff" type="button">All off</button>
+    </div>
   </header>
   <div id="notices"></div>
-  <section id="grid" aria-label="Lights"></section>
+  <div id="stage">
+    <section id="board" aria-label="Lights"></section>
+    <section id="strip" aria-label="Scenes in this room"></section>
+  </div>
+  <section id="page" hidden></section>
   <p class="dl-loading" id="loading">Finding your lights</p>
   <p class="dl-empty" id="empty" hidden></p>
 </main>
-<div id="picker" role="dialog" aria-modal="true" aria-labelledby="pickName" hidden>
-  <div class="dl-panel sheet">
-    <div class="sheet-head"><h2 id="pickName"></h2><button class="dl-button" id="pickClose" type="button">Done</button></div>
-    <div id="colorPart"><p class="dl-caption">Color</p><div class="swatches" id="colors"></div></div>
-    <div id="whitePart"><p class="dl-caption">White</p><div class="swatches" id="whites"></div></div>
+<p id="toast" role="status"></p>
+<dialog id="picker" aria-labelledby="pickName">
+  <div class="sheet">
+    <div class="sheet-head">
+      <i id="pickNow" aria-hidden="true"></i><h2 id="pickName" tabindex="-1"></h2>
+      <button class="dl-button" id="blink" type="button">Blink it</button>
+      <button class="dl-button" id="loop" type="button">Color loop</button>
+      <button class="dl-button" id="pickClose" type="button">Done</button>
+    </div>
+    <div class="tools">
+      <div id="wheel" role="img" aria-label="Color wheel. Tap a color."><canvas></canvas><i id="thumb"></i></div>
+      <div class="controls">
+        <div id="swatches" class="swatches"></div>
+        <label id="hueRow">Hue<span class="ramp"><canvas></canvas><input id="hue" type="range" min="0" max="359" data-edge-range></span></label>
+        <label id="satRow">Strength<span class="ramp"><canvas></canvas><input id="sat" type="range" min="0" max="100" data-edge-range></span></label>
+        <label id="whiteRow">White<span class="ramp"><canvas></canvas><input id="white" type="range" step="100" data-edge-range></span></label>
+      </div>
+      <div id="own" hidden><h3>Scenes</h3><div id="ownList"></div></div>
+    </div>
     <p class="fail" id="pickFail" role="alert"></p>
   </div>
-</div>
+</dialog>
 </body>
 </html>

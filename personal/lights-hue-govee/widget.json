@@ -2,8 +2,8 @@
   "apiVersion": 2,
   "id": "plugin.robfrasca.lights",
   "title": "Lights & Climate",
-  "description": "Philips Hue and Govee lights by room, and a Nest thermostat: brightness, color, temperature and mode.",
-  "version": "0.2.0",
+  "description": "Philips Hue and Govee lights by room, with scenes, a color wheel and faders, and a Nest thermostat.",
+  "version": "0.3.0",
   "category": "Home",
   "icon": "icon.svg",
   "license": "MIT",
@@ -102,14 +102,51 @@
       "pair",
       "set",
       "room",
-      "climate"
+      "climate",
+      "scene",
+      "scenes"
     ],
     "touchCommands": [
-      "pair",
-      "room"
+      "pair"
     ]
   },
   "settings": [
+    {
+      "id": "sliders",
+      "label": "Light sliders",
+      "type": "choice",
+      "options": [
+        {
+          "value": "vertical",
+          "label": "Vertical faders"
+        },
+        {
+          "value": "horizontal",
+          "label": "Horizontal bars"
+        }
+      ],
+      "default": "vertical"
+    },
+    {
+      "id": "picker",
+      "label": "Color picker",
+      "type": "choice",
+      "options": [
+        {
+          "value": "both",
+          "label": "Wheel and swatches"
+        },
+        {
+          "value": "wheel",
+          "label": "Wheel"
+        },
+        {
+          "value": "swatches",
+          "label": "Swatches"
+        }
+      ],
+      "default": "both"
+    },
     {
       "id": "units",
       "label": "Temperature",

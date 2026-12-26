@@ -1,0 +1,11 @@
+{
+  "name": "lights-nest-helper",
+  "version": "0.1.0",
+  "description": "Local Matter bridge between a Nest thermostat and the Dashledge Lights plugin",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "engines": {"node": ">=22.13.0"},
+  "scripts": {"start": "node helper.mjs"},
+  "dependencies": {"@matter/main": "0.18.2"}
+}

@@ -1,0 +1,130 @@
+{
+  "apiVersion": 2,
+  "id": "plugin.robfrasca.lights",
+  "title": "Lights & Climate",
+  "description": "Philips Hue and Govee lights by room, and a Nest thermostat: brightness, color, temperature and mode.",
+  "version": "0.2.0",
+  "category": "Home",
+  "icon": "icon.svg",
+  "license": "MIT",
+  "minAppVersion": "0.31.0",
+  "view": {
+    "entry": "view/index.html",
+    "viewport": "native",
+    "theme": true
+  },
+  "sources": {
+    "min": 1,
+    "max": 4,
+    "auth": "none",
+    "address": "origin",
+    "types": [
+      {
+        "id": "hue",
+        "label": "Philips Hue",
+        "auth": "none",
+        "test": [
+          "api/config"
+        ],
+        "setup": {
+          "intro": "Controls your Hue lights through the Hue Bridge on your home network.",
+          "steps": [
+            "In the Hue app, open Settings, then your Bridge's details, and find its IP address.",
+            "Enter it here with http:// in front, such as http://192.168.1.20/, and save.",
+            "Add the Lights widget to a page, tap Pair, then press the round button on the Bridge within 30 seconds."
+          ],
+          "address": {
+            "label": "Bridge address",
+            "placeholder": "http://192.168.1.20/",
+            "hint": "Use http://, not https://."
+          }
+        }
+      },
+      {
+        "id": "govee",
+        "label": "Govee",
+        "auth": {
+          "header": "Govee-API-Key"
+        },
+        "test": [
+          "router/api/v1/user/devices"
+        ],
+        "setup": {
+          "intro": "Controls your Govee Wi-Fi lights through Govee's cloud.",
+          "steps": [
+            "In the Govee Home app, open your profile, then Settings, then Apply for API Key.",
+            "Govee emails you the key. Paste it here.",
+            "Enter the address exactly as https://openapi.api.govee.com/"
+          ],
+          "address": {
+            "label": "Govee address",
+            "placeholder": "https://openapi.api.govee.com/",
+            "hint": "Always https://openapi.api.govee.com/"
+          },
+          "credential": {
+            "label": "Govee API key"
+          }
+        }
+      },
+      {
+        "id": "nest",
+        "label": "Nest thermostat",
+        "auth": "bearer",
+        "test": [
+          "v1/thermostat"
+        ],
+        "setup": {
+          "intro": "Controls your Nest thermostat over your home network, through the Nest helper on this Mac.",
+          "steps": [
+            "Run install.sh from the Nest helper folder. It pairs the thermostat and copies the helper key.",
+            "Enter the address http://127.0.0.1:8377/ and paste the key."
+          ],
+          "address": {
+            "label": "Helper address",
+            "placeholder": "http://127.0.0.1:8377/"
+          },
+          "credential": {
+            "label": "Helper key"
+          }
+        }
+      }
+    ]
+  },
+  "permissions": [
+    "ui",
+    "settings"
+  ],
+  "connector": {
+    "entry": "connector.js",
+    "storage": 4096,
+    "commands": [
+      "refresh",
+      "pair",
+      "set",
+      "room",
+      "climate"
+    ],
+    "touchCommands": [
+      "pair",
+      "room"
+    ]
+  },
+  "settings": [
+    {
+      "id": "units",
+      "label": "Temperature",
+      "type": "choice",
+      "options": [
+        {
+          "value": "f",
+          "label": "Fahrenheit"
+        },
+        {
+          "value": "c",
+          "label": "Celsius"
+        }
+      ],
+      "default": "f"
+    }
+  ]
+}

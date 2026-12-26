@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lights &amp; Climate</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="view.js"></script>
+</head>
+<body class="dl-surface">
+<main>
+  <header>
+    <nav id="tabs" aria-label="Rooms"></nav>
+    <p id="summary" aria-live="polite"></p>
+    <button class="dl-button" id="roomOn" type="button">Lights on</button>
+    <button class="dl-button" id="roomOff" type="button">Lights off</button>
+  </header>
+  <div id="notices"></div>
+  <section id="grid" aria-label="Lights"></section>
+  <p class="dl-loading" id="loading">Finding your lights</p>
+  <p class="dl-empty" id="empty" hidden></p>
+</main>
+<div id="picker" role="dialog" aria-modal="true" aria-labelledby="pickName" hidden>
+  <div class="dl-panel sheet">
+    <div class="sheet-head"><h2 id="pickName"></h2><button class="dl-button" id="pickClose" type="button">Done</button></div>
+    <div id="colorPart"><p class="dl-caption">Color</p><div class="swatches" id="colors"></div></div>
+    <div id="whitePart"><p class="dl-caption">White</p><div class="swatches" id="whites"></div></div>
+    <p class="fail" id="pickFail" role="alert"></p>
+  </div>
+</div>
+</body>
+</html>

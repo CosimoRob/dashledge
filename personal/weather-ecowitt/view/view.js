@@ -15,15 +15,15 @@ const windUnit = () => WIND[settings.wind] || WIND.mph;
 const show = {
   temp: v => (metric() ? v : v * 9 / 5 + 32), hum: v => v, uv: v => v, solar: v => v,
   wind: v => v * windUnit()[0], gust: v => v * windUnit()[0],
-  rain: v => (metric() ? v : v / 25.4), pressure: v => (metric() ? v : v / 33.8639),
+  pool: v => (metric() ? v : v * 9 / 5 + 32), rain: v => (metric() ? v : v / 25.4), pressure: v => (metric() ? v : v / 33.8639),
 };
-const DIGITS = {temp: 0, hum: 0, uv: 0, solar: 0, wind: 0, gust: 0, rain: 2, pressure: 2};
-const digits = k => (metric() ? {...DIGITS, temp: 1, rain: 1, pressure: 0} : DIGITS)[k];
-const unit = k => ({temp: '°', hum: '%', uv: '', solar: ' W/m²', wind: ' ' + windUnit()[1], gust: ' ' + windUnit()[1], rain: metric() ? ' mm' : ' in', pressure: metric() ? ' hPa' : ' inHg'})[k];
+const DIGITS = {temp: 0, pool: 0, hum: 0, uv: 0, solar: 0, wind: 0, gust: 0, rain: 2, pressure: 2};
+const digits = k => (metric() ? {...DIGITS, temp: 1, pool: 1, rain: 1, pressure: 0} : DIGITS)[k];
+const unit = k => ({temp: '°', pool: '°', hum: '%', uv: '', solar: ' W/m²', wind: ' ' + windUnit()[1], gust: ' ' + windUnit()[1], rain: metric() ? ' mm' : ' in', pressure: metric() ? ' hPa' : ' inHg'})[k];
 const num = (k, v) => { if (none(v)) return '--'; const s = show[k](v).toFixed(digits(k)); return s === '-0' ? '0' : s; };
 const say = (k, v) => num(k, v) + unit(k);
 const clock = t => (t ? new Date(t).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'}) : '--');
-const NAMES = {temp: 'Temperature', wind: 'Wind', rain: 'Rain today', solar: 'Sun', uv: 'UV index', pressure: 'Pressure', hum: 'Humidity'};
+const NAMES = {temp: 'Temperature', pool: 'Pool', wind: 'Wind', rain: 'Rain today', solar: 'Sun', uv: 'UV index', pressure: 'Pressure', hum: 'Humidity'};
 const POINTS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
 
 // ---- What the sky is doing ----
@@ -63,12 +63,20 @@ function roll(el, text) {
     return cell;
   }));
 }
-const figure = (el, k, v) => { const s = num(k, v) + '|' + unit(k); if (el.dataset.said === s) return; el.dataset.said = s; el.replaceChildren(num(k, v) + (k === 'temp' ? '°' : ''), ...(k === 'temp' ? [] : [make('small', '', unit(k).trim())])); };
+const figure = (el, k, v) => { const s = num(k, v) + '|' + unit(k); if (el.dataset.said === s) return; el.dataset.said = s; el.replaceChildren(num(k, v) + (unit(k) === '°' ? '°' : ''), ...(unit(k) === '°' ? [] : [make('small', '', unit(k).trim())])); };
 const facts = (el, list) => el.replaceChildren(...list.filter(x => x[1]).map(([a, b]) => { const d = make('div'); d.append(make('dt', '', a), make('dd', '', b)); return d; }));
 
 // ---- The last day ----
 const col = k => data.fields.indexOf(k) + 1;
-const series = k => { const c = col(k); return data.samples.filter(r => !none(r[c])).map(r => [r[0] * 1000, show[k](r[c]), r[c]]); };
+// Which channel is the pool: the one chosen in settings, else a thermometer that reports no humidity,
+// else the only wired probe. Null when there is none to show.
+function poolId() {
+  if (settings.pool === 'off') return null;
+  if (settings.pool && settings.pool !== 'auto') return settings.pool;
+  const c = data.now?.channels, wired = Object.keys(c?.all || {}).filter(k => k[0] === 'p');
+  return c?.bare[0] || (wired.length === 1 ? wired[0] : null);
+}
+const series = k => { if (k === 'pool') return (data.probes?.[poolId()] || []).map(r => [r[0] * 1000, show.pool(r[1]), r[1]]); const c = col(k); return data.samples.filter(r => !none(r[c])).map(r => [r[0] * 1000, show[k](r[c]), r[c]]); };
 function today(k) {
   const start = new Date(); start.setHours(0, 0, 0, 0);
   const list = series(k).filter(p => p[0] >= start.getTime()).map(p => p[2]);
@@ -76,24 +84,26 @@ function today(k) {
   return list.length ? {high: Math.max(...list), low: Math.min(...list)} : null;
 }
 // A chart that fills `box`, drawn at its real size so type and strokes stay true.
-function chart(box, k, {small = false} = {}) {
+function chart(box, k, {small = false, water = false} = {}) {
   const w = box.clientWidth, h = box.clientHeight, list = series(k), u = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--px-scale')) || 1;
   if (w < 40 || h < 30 || list.length < 2) { box.replaceChildren(...(small || w < 40 ? [] : [make('p', 'line', 'The curve starts once a few readings are in.')])); return null; }
   const end = Date.now(), start = end - 86400000, also = k === 'wind' ? series('gust') : [], all = [...list, ...also].map(p => p[1]);
   let low = Math.min(...all), high = Math.max(...all);
-  const least = {temp: 6, hum: 10, wind: 4, rain: metric() ? 2 : .1, pressure: metric() ? 4 : .12, solar: 50, uv: 2}[k], pad = Math.max(0, least - (high - low)) / 2;
+  const least = {temp: 6, pool: metric() ? 2 : 4, hum: 10, wind: 4, rain: metric() ? 2 : .1, pressure: metric() ? 4 : .12, solar: 50, uv: 2}[k], pad = Math.max(0, least - (high - low)) / 2;
   low -= pad; high += pad;
   if (['wind', 'rain', 'solar', 'uv'].includes(k)) { high += Math.min(0, low) ? -low : 0; low = 0; }
+  // Water keeps some depth under its lowest point.
+  if (water) low -= (high - low) * .5;
   const left = small ? 0 : 52 * u, foot = 24 * u, top = (small ? 24 : 14) * u, right = small ? 12 * u : 14 * u;
   const X = t => left + (t - start) / (end - start) * (w - left - right), Y = v => top + (1 - (v - low) / (high - low || 1)) * (h - top - foot);
   const line = pts => pts.map((p, i) => `${i && p[0] - pts[i - 1][0] < 5400000 ? 'L' : 'M'}${X(p[0]).toFixed(1)} ${Y(p[1]).toFixed(1)}`).join('');
   const pts = list.filter(p => p[0] >= start), s = svg('svg', {viewBox: `0 0 ${w} ${h}`, 'aria-hidden': 'true'});
   if (!pts.length) return null;
-  if (!small) for (let i = 0; i < 4; i++) { const v = low + (high - low) * i / 3; s.append(svg('line', {class: 'grid', x1: left, x2: w - right, y1: Y(v), y2: Y(v)}), svg('text', {x: left - 8 * u, y: Y(v) + 5 * u, 'text-anchor': 'end'}, v.toFixed(k === 'temp' ? 0 : digits(k)))); }
-  const every = w < 520 * u ? 6 : 3, tick = new Date(start); tick.setMinutes(0, 0, 0);
+  if (!small) for (let i = 0; i < 4; i++) { const v = low + (high - low) * i / 3; s.append(svg('line', {class: 'grid', x1: left, x2: w - right, y1: Y(v), y2: Y(v)}), svg('text', {x: left - 8 * u, y: Y(v) + 5 * u, 'text-anchor': 'end'}, v.toFixed(k === 'temp' ? 0 : k === 'pool' ? 1 : digits(k)))); }
+  const every = w < 200 * u ? 12 : w < 520 * u ? 6 : 3, tick = new Date(start); tick.setMinutes(0, 0, 0);
   for (let i = 0; i < 26; i++) { const t = tick.getTime() + i * 3600000, d = new Date(t); if (t < start || d.getHours() % every || X(t) < left + 14 * u || X(t) > w - 24 * u) continue; s.append(svg('text', {x: X(t), y: h - 5 * u, 'text-anchor': 'middle'}, d.toLocaleTimeString([], {hour: 'numeric'}))); }
   const path = line(pts);
-  s.append(svg('path', {class: 'under', d: `M${X(pts[0][0])} ${h - foot}` + path.replace(/M/g, 'L') + `L${X(pts.at(-1)[0])} ${h - foot}Z`}));
+  s.append(svg('path', {class: water ? 'under water' : 'under', d: `M${X(pts[0][0])} ${h - foot}` + path.replace(/M/g, 'L') + `L${X(pts.at(-1)[0])} ${h - foot}Z`}));
   if (also.length) s.append(svg('path', {class: 'also', d: line(also.filter(p => p[0] >= start))}));
   s.append(svg('path', {class: 'trace', d: path, pathLength: 1}));
   if (small) for (const [p] of [[pts.reduce((a, b) => (b[1] > a[1] ? b : a))], [pts.reduce((a, b) => (b[1] < a[1] ? b : a))]]) {
@@ -170,11 +180,18 @@ function drawPressure(n) {
   document.querySelectorAll('#gauge .mark').forEach((m, i) => { m.classList.toggle('aim', i === now); m.classList.toggle('lit', now >= 0 && i !== now && i >= Math.min(was, now) && i <= Math.max(was, now)); m.style.setProperty('--d', Math.min(T[3], Math.abs(i - now) * 24) + 'ms'); });
   $('trend').textContent = moved === null ? '' : Math.abs(moved) < 1 ? 'Steady' : (moved > 0 ? 'Rising' : 'Falling') + (Math.abs(moved) > 3 ? ' fast' : '');
 }
+function drawPool(n) {
+  if ($('pool').hidden) return;
+  figure($('poolTemp'), 'pool', n.pool);
+  const past = series('pool')[0], moved = past && !none(n.pool) && past[0] < Date.now() - 72000000 ? show.pool(n.pool) - past[1] : null, by = moved === null ? 0 : Math.abs(moved).toFixed(metric() ? 1 : 0);
+  $('poolSays').textContent = none(n.pool) ? 'No reading' : moved === null ? '' : Number(by) ? `${moved > 0 ? 'Up' : 'Down'} ${by}° from yesterday` : 'Same as yesterday';
+  chart($('poolChart'), 'pool', {small: true, water: true});
+}
 const KINDS = {temp: v => say('temp', v), percent: v => Math.round(v) + '%', dust: v => v + ' µg/m³', ppm: v => Math.round(v) + ' ppm', count: v => String(Math.round(v))};
 function drawInside(n) {
   figure($('inTemp'), 'temp', n.inTemp);
   $('inHum').textContent = none(n.inHum) ? '' : say('hum', n.inHum) + ' humidity';
-  $('more').replaceChildren(...n.extras.slice(0, 3).flatMap(x => [make('span', '', x.label), make('span', '', KINDS[x.kind](x.value))]));
+  $('more').replaceChildren(...n.extras.filter(x => !x.id || x.id !== poolId()).slice(0, 3).flatMap(x => [make('span', '', x.label), make('span', '', KINDS[x.kind](x.value))]));
 }
 
 // ---- The day, up close ----
@@ -184,7 +201,7 @@ function drawDetail() {
   const range = today(open), n = data.now;
   $('detailName').textContent = NAMES[open];
   $('picked').textContent = 'Tap the curve for a time';
-  for (const b of $('tabs').children) b.setAttribute('aria-pressed', String(b.dataset.k === open));
+  for (const b of $('tabs').children) { b.hidden = b.dataset.k === 'pool' && !poolId(); b.setAttribute('aria-pressed', String(b.dataset.k === open)); }
   live = chart($('plot'), open);
   facts($('sums'), open === 'rain' ? [['This hour', say('rain', n.hour)], ['This storm', say('rain', n.event)], ['Week', say('rain', n.week)], ['Month', say('rain', n.month)], ['Year', say('rain', n.year)]].filter(x => !x[1].startsWith('--'))
     : [['Now', say(open, n[open])], ['High today', range && say(open, range.high)], ['Low today', range && !['wind', 'solar', 'uv'].includes(open) && say(open, range.low)], ['Gust today', open === 'wind' && today('gust') && say('gust', today('gust').high)], ['Dew point', open === 'hum' && !none(n.dew) && say('temp', n.dew)]]);
@@ -234,7 +251,11 @@ function render() {
   $('board').hidden = !data.now;
   $('wait').hidden = !!data.now || data.state !== 'loading';
   if (!data.now) return;
-  const n = data.now, o = outlook(), range = today('temp');
+  const n = data.now, o = outlook(), range = today('temp'), pool = poolId();
+  n.pool = pool ? n.channels?.all[pool] ?? null : null;
+  $('pool').hidden = !pool;
+  document.body.classList.toggle('swim', !!pool);
+  if (open === 'pool' && !pool) $('detail').close();
   Sky.set({alt: o.alt, x: limit(o.across, -.1, 1.1) * .8 + .1, cloud: o.cloud, wet: o.wet});
   $('name').textContent = data.station?.name || '';
   $('when').textContent = n.time ? clock(n.time * 1000) : '';
@@ -242,8 +263,8 @@ function render() {
   roll($('temp'), none(n.temp) ? '--' : Math.round(show.temp(n.temp)) + '°');
   $('temp').setAttribute('aria-label', 'Outside, ' + say('temp', n.temp));
   const small = low || w < 1400;
-  facts($('facts'), [['Feels like', !none(n.feels) && say('temp', n.feels)], ['High', range && say('temp', range.high)], ['Low', range && say('temp', range.low)], ['Humidity', !none(n.hum) && say('hum', n.hum)], ['Dew point', !small && !none(n.dew) && say('temp', n.dew)], ['Indoors', small && !none(n.inTemp) && say('temp', n.inTemp)]]);
-  drawWind(n); drawRain(n, sky); drawSun(n, o); drawPressure(n); drawInside(n);
+  facts($('facts'), [['Feels like', !none(n.feels) && say('temp', n.feels)], ['High', range && say('temp', range.high)], ['Low', range && say('temp', range.low)], ['Humidity', !none(n.hum) && say('hum', n.hum)], ['Dew point', !small && !none(n.dew) && say('temp', n.dew)], ['Indoors', small && !none(n.inTemp) && say('temp', n.inTemp)], ['Pressure', small && pool && !low && !none(n.pressure) && say('pressure', n.pressure)]]);
+  drawWind(n); drawRain(n, sky); drawSun(n, o); drawPressure(n); drawInside(n); drawPool(n);
   if (!arrived) { arrived = true; $('board').classList.add('arrive'); setTimeout(() => $('board').classList.remove('arrive'), 1200); }
   chart($('curve'), 'temp', {small: true});
   // A refresh leaves a time the user picked alone.

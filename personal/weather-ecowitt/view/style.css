@@ -80,6 +80,14 @@ svg text{font:calc(14px*var(--u)) var(--font-sans);fill:var(--soft-ink)}
 #more span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #more span:nth-child(even){color:var(--f-ink)}
 
+/* Pool: the last day's temperature is the surface of the water. */
+.pool{grid-area:pool;padding-inline:0;padding-bottom:0}
+.pool>:not(.art){margin-inline:var(--f-space-3)}
+.pool strong{font-size:var(--f-type-6)}
+.under.water{fill:var(--f-cerulean);opacity:.82}
+.pool .trace{stroke:var(--f-porcelain)}
+.swim #board{grid-template:"hero wind rain sun sun pool" 1fr "hero wind rain pressure inside pool" 1fr / minmax(0,1.5fr) minmax(0,.94fr) minmax(0,.44fr) minmax(0,.7fr) minmax(0,.7fr) minmax(0,.76fr)}
+
 /* Curves */
 .trace{fill:none;stroke:var(--f-ink);stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
 .under{fill:var(--f-ink);opacity:.1}
@@ -139,6 +147,18 @@ h2:focus{outline:none}
 .third #tabs .f-tab{padding:0 var(--f-space-1);font-size:calc(14px*var(--u));flex:1 0 auto}
 .low .sheet{padding-block:var(--f-space-1);gap:var(--f-space-1)}
 .low #sums{display:none}
+
+/* With a pool, small tiles trade the pressure dial for it. Pressure moves to the facts. */
+.half.swim #board{grid-template:"hero wind sun" 1fr "hero rain pool" 1fr / minmax(0,1.25fr) minmax(0,1fr) minmax(0,1fr)}
+.third.swim #board{grid-template:"hero hero" auto "wind sun" 1fr "rain pool" 1fr / 1fr 1fr}
+.low.swim #board{grid-template:"hero wind rain sun pool" 1fr / minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)}
+.half.swim .pressure,.third.swim .pressure,.low.swim .pressure{display:none}
+.half .pool,.third .pool,.low .pool{padding-inline:0;padding-bottom:0}
+.half .pool strong,.third .pool strong,.low .pool strong{font-size:var(--f-type-3)}
+.low #poolSays{display:none}
+.half .pool .line,.third .pool .line{position:absolute;right:0;top:0}
+.half .pool,.third .pool{position:relative}
+.half .pool .line,.third .pool .line{margin-top:var(--f-space-2)}
 
 @media(prefers-reduced-motion:no-preference){
   #detail[open] .sheet{animation:open var(--f-duration-3) var(--f-ease-arrive)}

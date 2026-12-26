@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ecowitt Weather</title>
+<link rel="stylesheet" href="frasca.css">
+<link rel="stylesheet" href="style.css">
+<script defer src="sun.js"></script>
+<script defer src="sky.js"></script>
+<script defer src="view.js"></script>
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<canvas id="rain" aria-hidden="true"></canvas>
+<main>
+  <div id="notice" hidden><p></p><button class="f-button" type="button"></button></div>
+  <div id="board" hidden>
+    <section class="hero">
+      <div class="place"><b id="name"></b><span id="when"></span></div>
+      <h1 id="says"></h1>
+      <button id="temp" type="button" data-show="temp"></button>
+      <dl id="facts"></dl>
+      <button id="curve" type="button" data-show="temp" aria-label="Temperature over the last day"></button>
+    </section>
+    <button class="tile wind" type="button" data-show="wind"><span class="f-label">Wind</span><span class="art"><canvas aria-hidden="true"></canvas><svg id="compass" viewBox="0 0 240 240" aria-hidden="true"></svg><strong id="speed"></strong></span><span class="line" id="gust"></span></button>
+    <button class="tile rain" type="button" data-show="rain"><span class="f-label">Rain today</span><span class="art"><span class="tube"><i class="fill"></i><span class="ticks"></span></span></span><strong id="rained"></strong><span class="line" id="rate"></span></button>
+    <button class="tile sun" type="button" data-show="solar"><span class="f-label" id="sunLabel">Sun</span><span class="art"><svg id="arc" viewBox="0 0 400 150" aria-hidden="true"></svg></span><span class="ends"><span id="rise"></span><span class="line" id="uv"></span><span id="set"></span></span></button>
+    <button class="tile pressure" type="button" data-show="pressure"><span class="f-label">Pressure</span><span class="art"><svg id="gauge" viewBox="0 0 240 206" aria-hidden="true"></svg><strong id="hpa"></strong></span><span class="line" id="trend"></span></button>
+    <button class="tile inside" type="button" data-show="hum"><span class="f-label">Indoors</span><strong id="inTemp"></strong><span class="line" id="inHum"></span><span id="more"></span></button>
+  </div>
+  <p id="wait">Reading your station</p>
+</main>
+<dialog id="detail" aria-labelledby="detailName">
+  <div class="sheet">
+    <div class="head"><h2 id="detailName" tabindex="-1"></h2><span id="picked" class="line"></span><button class="f-button f-button--primary" id="close" type="button">Close</button></div>
+    <div id="tabs"></div>
+    <div id="plot"></div>
+    <dl id="sums"></dl>
+  </div>
+</dialog>
+</body>
+</html>

@@ -1,0 +1,42 @@
+{
+  "apiVersion": 2,
+  "id": "plugin.robfrasca.weather",
+  "title": "Ecowitt Weather",
+  "description": "Live readings from your own Ecowitt station, under a sky that follows the weather outside.",
+  "version": "0.1.0",
+  "category": "Home",
+  "icon": "icon.svg",
+  "license": "MIT",
+  "minAppVersion": "0.31.0",
+  "view": {"entry": "view/index.html", "viewport": "native", "theme": false},
+  "sources": {
+    "min": 1,
+    "max": 1,
+    "auth": {"query": "api_key"},
+    "address": "origin",
+    "setup": {
+      "intro": "Shows your Ecowitt station's readings, read from Ecowitt's cloud.",
+      "steps": [
+        "Sign in at ecowitt.net in a browser. The phone app cannot create keys.",
+        "Open your user profile and create an Application Key and an API Key.",
+        "Paste the API Key here and save.",
+        "Add the widget to a page, open its settings, and paste the Application Key there."
+      ],
+      "link": {"label": "Open ecowitt.net", "url": "https://www.ecowitt.net/"},
+      "address": {"label": "Ecowitt address", "placeholder": "https://api.ecowitt.net/", "hint": "Always https://api.ecowitt.net/"},
+      "credential": {"label": "API Key", "hint": "The API Key, not the Application Key."}
+    }
+  },
+  "permissions": ["ui", "settings"],
+  "connector": {"entry": "connector.js", "storage": 65536, "commands": ["setup", "refresh"]},
+  "settings": [
+    {"id": "app", "label": "Application Key", "type": "text", "maxLength": 128, "help": "From your user profile on ecowitt.net. The API Key goes in the connection instead."},
+    {"id": "units", "label": "Units", "type": "choice", "options": [{"value": "us", "label": "US (°F, in, inHg)"}, {"value": "metric", "label": "Metric (°C, mm, hPa)"}], "default": "us"},
+    {"id": "wind", "label": "Wind speed", "type": "choice", "options": [{"value": "mph", "label": "mph"}, {"value": "knots", "label": "Knots"}, {"value": "kmh", "label": "km/h"}, {"value": "ms", "label": "m/s"}], "default": "mph"},
+    {"id": "theme", "label": "FRASCA theme", "type": "choice", "options": [{"value": "midnight", "label": "Midnight"}, {"value": "porcelain", "label": "Porcelain"}, {"value": "cerulean", "label": "Cerulean"}], "default": "midnight"},
+    {"id": "sky", "label": "Live sky", "type": "choice", "options": [{"value": "full", "label": "Full"}, {"value": "soft", "label": "Soft"}, {"value": "off", "label": "Off"}], "default": "full"},
+    {"id": "motion", "label": "Moving rain and wind", "type": "toggle", "default": true, "help": "Rain falls while it is raining. Wind crosses the compass at its real direction and pace."},
+    {"id": "corners", "label": "Corners", "type": "choice", "options": [{"value": "soft", "label": "Rounded"}, {"value": "square", "label": "Square"}], "default": "soft"},
+    {"id": "mac", "label": "Station MAC address", "type": "text", "maxLength": 24, "help": "Only needed if you have several stations, or if yours is not found."}
+  ]
+}

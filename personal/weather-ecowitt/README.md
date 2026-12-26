@@ -16,9 +16,11 @@ The station is found from your account. If you have several, enter the one you w
 
 - Temperature, feels like, humidity, dew point, and today's high and low, with the last 24 hours as a curve.
 - Wind on a compass. The arrow sits where the wind comes from.
-- Rain today and the current rate. Sun or moon. UV. Pressure, with its change over three hours.
+- Rain today, this month and this year, and the current rate.
+- Sunrise, sunset and UV. The moon's phase, and the date of the next full or new moon.
+- Pressure, with its change over three hours.
 - Pool temperature with its own 24-hour curve, from an Ecowitt pool thermometer. **Pool thermometer** in settings picks the channel if it is not found.
-- Indoors, and up to three extra sensors such as soil or lightning.
+- Indoor temperature and humidity, and up to three extra sensors such as soil or lightning.
 - Tap any tile for its last 24 hours. Tap the curve for a time.
 
 **The sky** uses the sun's real height at your station. Cloud is an estimate from the station's own sun sensor, so shade on the sensor reads as cloud. At night the station cannot see cloud, so the words only say whether it is dry.

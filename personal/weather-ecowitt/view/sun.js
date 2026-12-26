@@ -18,7 +18,17 @@ const Sun = (() => {
     }
     return {rise, set};
   }
-  // Part of the lunar month gone by: 0 new, 0.5 full.
-  const moon = t => ((t - 947182440000) / 86400000 / 29.530588853 % 1 + 1) % 1;
-  return {altitude, times, moon};
+  // Part of the lunar month gone by, from the moon's angle to the sun: 0 new, 0.5 full.
+  function moon(t) {
+    const d = day(t), D = R * (297.8502 + 12.19074912 * d), M = R * (357.5291 + .98560028 * d), N = R * (134.9634 + 13.06499295 * d);
+    const angle = D / R + 6.289 * Math.sin(N) - 2.1 * Math.sin(M) + 1.274 * Math.sin(2 * D - N) + .658 * Math.sin(2 * D) + .214 * Math.sin(2 * N);
+    return ((angle / 360) % 1 + 1) % 1;
+  }
+  // The next time the moon is at that part of its month, to the hour.
+  function nextMoon(t, part) {
+    const gap = x => ((moon(x) - part) % 1 + 1.5) % 1 - .5;
+    for (let h = 1; h < 24 * 31; h++) { const x = t + h * 3600000; if (gap(x) >= 0 && gap(x - 3600000) < 0) return x; }
+    return null;
+  }
+  return {altitude, times, moon, nextMoon};
 })();

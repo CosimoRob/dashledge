@@ -91,8 +91,8 @@ function parse(d) {
   };
 }
 
-// The last day, one row every 5 minutes: [time, temp, humidity, wind, gust, rain today, pressure, sun, UV].
-const FIELDS = ['temp', 'hum', 'wind', 'gust', 'rain', 'pressure', 'solar', 'uv'];
+// The last day, one row every 5 minutes: [time, temp, humidity, wind, gust, rain today, pressure, sun, UV, indoor temperature, indoor humidity].
+const FIELDS = ['temp', 'hum', 'wind', 'gust', 'rain', 'pressure', 'solar', 'uv', 'inTemp', 'inHum'];
 const short = v => (v === null || v === undefined ? null : Math.round(v * 100) / 100);
 function keep(rows) {
   const bySlot = new Map(samples.map(r => [Math.floor(r[0] / STEP), r]));
@@ -132,11 +132,11 @@ async function backfillProbes(ids) {
 const stamp = t => new Date((t - offset * 60) * 1000).toISOString().slice(0, 19).replace('T', ' ');
 async function backfill(piezo) {
   filled = true;
-  if (samples.length && samples[0][0] < seconds() - DAY * .9 && samples.length > 200) return;
+  if (samples.length && samples[0][0] < seconds() - DAY * .9 && samples.filter(r => !none(r[FIELDS.length])).length > 200) return;
   try {
-    const d = await ask('history', `${span()}&call_back=${piezo ? 'rainfall_piezo' : 'rainfall'},outdoor,wind,pressure,solar_and_uvi&${UNITS}`);
+    const d = await ask('history', `${span()}&call_back=${piezo ? 'rainfall_piezo' : 'rainfall'},outdoor,indoor,wind,pressure,solar_and_uvi&${UNITS}`);
     if (!d || Array.isArray(d)) return;
-    const rain = d.rainfall_piezo || d.rainfall, at = {temp: d.outdoor?.temperature, hum: d.outdoor?.humidity, wind: d.wind?.wind_speed, gust: d.wind?.wind_gust, rain: rain?.daily, pressure: d.pressure?.relative, solar: d.solar_and_uvi?.solar, uv: d.solar_and_uvi?.uvi};
+    const rain = d.rainfall_piezo || d.rainfall, at = {temp: d.outdoor?.temperature, hum: d.outdoor?.humidity, wind: d.wind?.wind_speed, gust: d.wind?.wind_gust, rain: rain?.daily, pressure: d.pressure?.relative, solar: d.solar_and_uvi?.solar, uv: d.solar_and_uvi?.uvi, inTemp: d.indoor?.temperature, inHum: d.indoor?.humidity};
     const rows = new Map();
     FIELDS.forEach((f, i) => { for (const [t, v] of Object.entries(at[f]?.list || {})) {
       if (!rows.has(t)) rows.set(t, [Number(t), ...FIELDS.map(() => null)]);

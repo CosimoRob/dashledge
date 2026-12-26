@@ -24,10 +24,11 @@
       <button id="curve" type="button" data-show="temp" aria-label="Temperature over the last day"></button>
     </section>
     <button class="tile wind" type="button" data-show="wind"><span class="f-label">Wind</span><span class="art"><canvas aria-hidden="true"></canvas><svg id="compass" viewBox="0 0 240 240" aria-hidden="true"></svg><strong id="speed"></strong></span><span class="line" id="gust"></span></button>
-    <button class="tile rain" type="button" data-show="rain"><span class="f-label">Rain today</span><span class="art"><span class="tube"><i class="fill"></i><span class="ticks"></span></span></span><strong id="rained"></strong><span class="line" id="rate"></span></button>
-    <button class="tile sun" type="button" data-show="solar"><span class="f-label" id="sunLabel">Sun</span><span class="art"><svg id="arc" viewBox="0 0 400 150" aria-hidden="true"></svg></span><span class="ends"><span id="rise"></span><span class="line" id="uv"></span><span id="set"></span></span></button>
+    <button class="tile rain" type="button" data-show="rain"><span class="f-label">Rain today</span><span class="art"><span class="tube"><i class="fill"></i><span class="ticks"></span></span></span><strong id="rained"></strong><span class="line" id="rate"></span><span class="pairs" id="sofar"></span></button>
+    <button class="tile sun" type="button" data-show="solar"><span class="f-label">Sun</span><span class="mini"><svg id="mini" viewBox="0 0 120 120" aria-hidden="true"></svg><span id="miniSays"></span></span><span class="art"><svg id="arc" viewBox="0 0 400 150" aria-hidden="true"></svg></span><span class="ends"><span id="rise"></span><span class="line" id="uv"></span><span id="set"></span></span></button>
+    <div class="tile moon"><span class="f-label">Moon</span><span class="art"><svg id="moon" viewBox="0 0 120 120" aria-hidden="true"></svg></span><span class="line" id="phase"></span><span class="line" id="lit"></span></div>
     <button class="tile pressure" type="button" data-show="pressure"><span class="f-label">Pressure</span><span class="art"><svg id="gauge" viewBox="0 0 240 206" aria-hidden="true"></svg><strong id="hpa"></strong></span><span class="line" id="trend"></span></button>
-    <button class="tile inside" type="button" data-show="hum"><span class="f-label">Indoors</span><strong id="inTemp"></strong><span class="line" id="inHum"></span><span id="more"></span></button>
+    <button class="tile inside" type="button" data-show="inTemp"><span class="f-label">Indoors</span><span class="both"><strong id="inTemp"></strong><strong id="inHum"></strong></span><span class="art" id="inChart"></span><span class="pairs" id="more"></span></button>
     <button class="tile pool" id="pool" type="button" data-show="pool" hidden><span class="f-label">Pool</span><strong id="poolTemp"></strong><span class="line" id="poolSays"></span><span class="art" id="poolChart"></span></button>
   </div>
   <p id="wait">Reading your station</p>

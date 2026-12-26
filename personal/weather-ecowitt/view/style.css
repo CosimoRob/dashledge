@@ -17,7 +17,7 @@ strong{font-weight:400}
 #notice::before{content:"";flex:none;width:calc(23.607px*var(--u));height:2px;background:var(--f-roman)}
 #notice p{flex:1;min-width:0}
 
-#board{flex:1;min-height:0;display:grid;gap:var(--f-space-2);grid-template:"hero wind rain sun sun" 1fr "hero wind rain pressure inside" 1fr / minmax(0,1.618fr) minmax(0,1fr) minmax(0,.5fr) minmax(0,.81fr) minmax(0,.81fr)}
+#board{flex:1;min-height:0;display:grid;gap:var(--f-space-2);grid-template:"hero wind rain sun moon" 1fr "hero wind rain pressure inside" 1fr / minmax(0,1.618fr) minmax(0,1fr) minmax(0,.5fr) minmax(0,.81fr) minmax(0,.81fr)}
 .hero{grid-area:hero;min-width:0;min-height:0;display:flex;flex-direction:column;padding-inline:var(--f-space-2) var(--f-space-4)}
 .place{display:flex;gap:var(--f-space-3);align-items:baseline;white-space:nowrap}
 .place b{font-weight:400;overflow:hidden;text-overflow:ellipsis}
@@ -35,13 +35,13 @@ svg{display:block;width:100%;height:100%;overflow:visible}
 svg text{font:calc(14px*var(--u)) var(--font-sans);fill:var(--soft-ink)}
 
 .tile{min-width:0;min-height:0;display:flex;flex-direction:column;align-items:stretch;gap:var(--f-space-1);padding:var(--f-space-2) var(--f-space-3);text-align:left;background:var(--glass);border:1px solid var(--edge);border-radius:var(--f-radius-panel);overflow:hidden;transition:transform var(--f-duration-2) var(--f-ease-arrive),border-color var(--f-duration-1)}
-.tile:hover,.tile.edge-pressed{border-color:var(--f-accent)}
-.tile.edge-pressed,.tile:active,#temp.edge-pressed{transform:scale(.975);transition-duration:var(--f-duration-0)}
+button.tile:hover,.tile.edge-pressed{border-color:var(--f-accent)}
+.tile.edge-pressed,button.tile:active,#temp.edge-pressed{transform:scale(.975);transition-duration:var(--f-duration-0)}
 .tile .f-label{flex:none;color:var(--soft-ink)}
 .tile .line{flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .art{position:relative;flex:1;min-height:0;display:block}
 .art>svg,.art>canvas{position:absolute;inset:0;width:100%;height:100%}
-.wind{grid-area:wind}.rain{grid-area:rain}.sun{grid-area:sun}.pressure{grid-area:pressure}.inside{grid-area:inside}
+.wind{grid-area:wind}.rain{grid-area:rain}.sun{grid-area:sun;position:relative}.moon{grid-area:moon}.pressure{grid-area:pressure}.inside{grid-area:inside}
 .tile strong{font:400 var(--f-type-4)/1 var(--font-editorial);letter-spacing:-.03em;white-space:nowrap}
 .tile strong small{font:var(--f-type-0)/1 var(--font-sans);letter-spacing:0;color:var(--soft-ink);margin-left:.25em}
 .art strong{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:var(--f-space-0)}
@@ -67,18 +67,31 @@ svg text{font:calc(14px*var(--u)) var(--font-sans);fill:var(--soft-ink)}
 #disc{fill:var(--sun)}
 .moon-dark{fill:var(--f-soft);stroke:var(--f-muted);stroke-width:1}
 .moon-lit{fill:var(--f-ink)}
-.ends{display:grid;grid-template-columns:1fr auto 1fr;gap:var(--f-space-2);flex:none;white-space:nowrap}
+.ends{display:grid;grid-template-columns:auto auto;justify-content:space-between;gap:var(--f-space-0) var(--f-space-1);font-size:calc(14px*var(--u));flex:none;white-space:nowrap}
 .ends>:last-child{text-align:right}
+#uv{grid-column:1/-1;grid-row:2;text-align:center}
 .mark{stroke:var(--f-muted);stroke-width:2;stroke-linecap:round;opacity:.38;transition:stroke var(--f-duration-3),stroke-width var(--f-duration-3),opacity var(--f-duration-3);transition-delay:var(--d,0ms)}
 .mark.lit{stroke:var(--f-bright);stroke-width:3.2;opacity:1}
 .mark.aim{stroke:var(--f-ink);stroke-width:5;opacity:1}
 .pressure strong{font-size:var(--f-type-3);top:58%}
 .pressure .line{text-align:center}
-.inside strong{font-size:var(--f-type-5);margin-top:auto}
-#more{display:grid;grid-template-columns:1fr auto;gap:var(--f-space-0) var(--f-space-2);margin-bottom:auto;color:var(--soft-ink);overflow:hidden}
-#more:empty{display:none}
-#more span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#more span:nth-child(even){color:var(--f-ink)}
+.both{display:flex;justify-content:space-between;align-items:baseline;flex:none}
+.inside{padding-inline:0;padding-bottom:0}
+.inside>:not(.art){margin-inline:var(--f-space-3)}
+.inside .pairs{margin-bottom:var(--f-space-2)}
+.inside strong{font-size:var(--f-type-5)}
+.inside #inHum{font-size:var(--f-type-4)}
+.pairs{display:grid;grid-template-columns:1fr auto;gap:var(--f-space-0) var(--f-space-2);flex:none;color:var(--soft-ink);overflow:hidden}
+.pairs:empty{display:none}
+.pairs span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pairs span:nth-child(even){color:var(--f-ink)}
+.moon .line{text-align:center}
+.moon #phase{color:var(--f-ink)}
+.mini{display:none;position:absolute;right:var(--f-space-2);top:var(--f-space-1);align-items:center;gap:var(--f-space-1);font-size:calc(14px*var(--u));color:var(--soft-ink)}
+.mini svg{width:calc(22px*var(--u));height:calc(22px*var(--u))}
+.half .mini,.third .mini,.low .mini{display:flex}
+.low #miniSays{display:none}
+.half .moon,.third .moon,.low .moon{display:none}
 
 /* Pool: the last day's temperature is the surface of the water. */
 .pool{grid-area:pool;padding-inline:0;padding-bottom:0}
@@ -86,7 +99,7 @@ svg text{font:calc(14px*var(--u)) var(--font-sans);fill:var(--soft-ink)}
 .pool strong{font-size:var(--f-type-6)}
 .under.water{fill:var(--f-cerulean);opacity:.82}
 .pool .trace{stroke:var(--f-porcelain)}
-.swim #board{grid-template:"hero wind rain sun sun pool" 1fr "hero wind rain pressure inside pool" 1fr / minmax(0,1.5fr) minmax(0,.94fr) minmax(0,.44fr) minmax(0,.7fr) minmax(0,.7fr) minmax(0,.76fr)}
+.swim #board{grid-template:"hero wind rain sun moon pool" 1fr "hero wind rain pressure inside pool" 1fr / minmax(0,1.5fr) minmax(0,.94fr) minmax(0,.5fr) minmax(0,.7fr) minmax(0,.7fr) minmax(0,.7fr)}
 
 /* Curves */
 .trace{fill:none;stroke:var(--f-ink);stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
@@ -114,10 +127,12 @@ h2:focus{outline:none}
 .half #temp{font-size:calc(128px*var(--u))}
 .half #says{font-size:var(--f-type-3)}
 .half .wind strong,.third .wind strong,.low .wind strong{font-size:var(--f-type-3)}
-.half .rain,.third .rain,.low .rain{display:grid;grid-template:"label art" auto "sum art" 1fr "line line" auto / minmax(0,1fr) calc(84px*var(--u))}
+.half .rain,.third .rain,.low .rain{display:grid;grid-template:"label art" auto "sum art" 1fr "line art" auto "pairs art" auto / minmax(0,1fr) calc(84px*var(--u))}
 .half .rain .art,.third .rain .art,.low .rain .art{grid-area:art}
 .half .rain strong,.third .rain strong,.low .rain strong{align-self:center;font-size:var(--f-type-3)}
 .half .rain .line,.third .rain .line,.low .rain .line{grid-area:line}
+.half .rain .pairs,.third .rain .pairs,.low .rain .pairs{grid-area:pairs}
+.third .rain .pairs,.low .rain .pairs{font-size:calc(14px*var(--u));gap:0 var(--f-space-1)}
 .half .pressure strong,.third .pressure strong,.low .pressure strong{font-size:var(--f-type-1)}
 .half .place span{display:none}
 .third #board{grid-template:"hero hero" auto "wind sun" 1fr "rain pressure" 1fr / 1fr 1fr}
@@ -135,8 +150,6 @@ h2:focus{outline:none}
 .low #says{font-size:var(--f-type-1);margin:0}
 .low #facts{font-size:calc(14px*var(--u))}
 .low .line,.third .line{font-size:calc(14px*var(--u))}
-.half .ends,.third .ends,.low .ends{font-size:calc(14px*var(--u));grid-template-columns:1fr 1fr}
-.half #uv,.third #uv,.low #uv{grid-column:1/-1;grid-row:2}
 .low #uv,.low #rise{display:none}
 .low .ends{display:block;text-align:left}
 .low .ends>:last-child{text-align:left}

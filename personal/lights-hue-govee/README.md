@@ -6,6 +6,8 @@ One touch page for every light and the thermostat.
 - **Color:** tap a light's color dot for a wheel, swatches, white warmth, color loop and blink. **Color picker** in settings picks the wheel, the swatches or both. On the touch display, tap the wheel or drag the Hue and Strength sliders.
 - **Scenes:** your Hue scenes by room, with their colors. A Govee light's own scenes are in its color picker.
 - **Rooms and zones:** dim, color or switch a whole room.
+- **Look:** the FRASCA design system, edition 2.0. **FRASCA theme** in settings offers Midnight, Porcelain and Cerulean. Tokens and fonts come from CosimoRob/FRASCA. The only other colors are the lights' own.
+- **Fit:** faders use one or two rows to fill the tile. Rooms that don't fit are under **More**, and extra lights are behind the arrows. Short tiles use bars.
 - **Unreachable:** lights without power or signal move there, and return by themselves.
 
 ## Install
@@ -31,3 +33,5 @@ Each connection works alone.
 ## Credits
 
 Hue and Govee handling is adapted from [LumoBar](https://github.com/petrfilip/LumoBar) and LampControl (MIT). See LICENSE. Not made by or affiliated with Signify, Govee or Google.
+
+The interface uses the FRASCA type faces: STIX General and DejaVu Sans, under the licenses in `view/fonts`.

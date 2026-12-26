@@ -1,7 +1,7 @@
 const $ = id => document.getElementById(id);
 const make = (tag, cls, txt) => { const n = document.createElement(tag); if (cls) n.className = cls; if (txt !== undefined) n.textContent = txt; return n; };
 const press = (cls, txt, fn) => { const b = make('button', cls, txt); b.type = 'button'; b.addEventListener('click', fn); return b; };
-const button = (txt, fn) => press('dl-button', txt, fn);
+const button = (txt, fn) => press('f-button', txt, fn);
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const limit = (v, low, high) => Math.min(high, Math.max(low, v));
 const rest = ms => new Promise(r => setTimeout(r, ms));
@@ -72,15 +72,18 @@ function pump(send, gap) {
 
 // ---- One light ----
 
-const POWER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9M6.6 6.8a8 8 0 1 0 10.8 0"/></svg>';
-const upright = () => settings.sliders !== 'horizontal';
+// The tile's size on Dashledge's reference canvas, whatever the display scales it by.
+const scale = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--px-scale')) || 1;
+const size = () => ({w: innerWidth / scale(), h: innerHeight / scale()});
+// A short tile has no height for faders, so its lights lie down.
+const upright = () => settings.sliders !== 'horizontal' && size().h >= 330;
 
 function tile(id) {
   const t = {el: make('article', 'light'), track: make('div', 'track'), fill: make('i', 'fill'), level: make('span', 'level'), name: make('p', 'name'), value: 0, up: upright()};
   const keys = make('div', 'keys');
-  t.power = press('power', undefined, () => { const l = light(id); if (l) command('set', {id, on: !l.on}, id); });
+  t.power = press('f-switch', undefined, () => { const l = light(id); if (l) command('set', {id, on: !l.on}, id); });
   t.power.setAttribute('role', 'switch');
-  t.power.append(new DOMParser().parseFromString(POWER.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"'), 'image/svg+xml').documentElement);
+  t.power.append(make('i'));
   t.dot = press('dot', undefined, () => openPicker(id, t.dot));
   t.dot.append(make('i'));
   keys.append(t.power, t.dot);
@@ -105,7 +108,11 @@ function paint(t, v) {
   t.value = v;
   t.fill.style.setProperty('--v', v);
   t.level.textContent = v ? v + '%' : 'Off';
-  t.el.classList.toggle('lit', v > (t.up ? 9 : 14));
+  t.el.classList.toggle('on', v > 0);
+  // The figure sits in the light's color, or just above it when there is too little to sit in.
+  const u = scale(), high = t.track.clientHeight * v / 100, sits = t.up ? high > 38 * u : t.track.clientWidth * v / 100 > 84 * u;
+  t.el.classList.toggle('lit', v > 0 && sits);
+  if (t.up) t.level.style.setProperty('--rise', v > 0 && !sits ? high : 0);
   if (t.drag) { t.drag.setAttribute('aria-valuenow', v); t.drag.setAttribute('aria-valuetext', t.level.textContent); }
 }
 
@@ -164,7 +171,7 @@ function fader(t) {
   t.track.append(d);
   sizes.observe(d);
 }
-const sizes = new ResizeObserver(entries => { for (const e of entries) for (const t of tiles.values()) if (t.drag === e.target && !t.el.classList.contains('live')) t.sync(); });
+const sizes = new ResizeObserver(entries => { for (const e of entries) for (const t of tiles.values()) if (t.drag === e.target && !t.el.classList.contains('live')) { paint(t, t.value); t.sync(); } });
 
 function drawTile(l, index) {
   let t = tiles.get(l.id);
@@ -181,7 +188,7 @@ function drawTile(l, index) {
   t.control.style.pointerEvents = l.can.bri ? '' : 'none';
   t.el.style.setProperty('--c', css(l));
   // After a scene, the levels move across the board one after another.
-  t.el.style.setProperty('--wait', swept ? Math.min(index, 16) * 35 + 'ms' : '0ms');
+  t.el.style.setProperty('--wait', swept ? Math.min(index, 7) * 61.803 + 'ms' : '0ms');
   if (Date.now() > (t.held || 0) && !t.pump.busy) {
     paint(t, l.on ? l.bri || 100 : 0);
     if (!l.can.bri) t.level.textContent = l.on ? 'On' : 'Off';
@@ -223,7 +230,7 @@ function climateTile(i) {
     };
     const less = button('−', () => nudge(-1)), more = button('+', () => nudge(1));
     less.setAttribute('aria-label', 'Lower ' + kind); more.setAttribute('aria-label', 'Raise ' + kind);
-    box.append(make('span', '', kind === 'heat' ? 'Heat to' : 'Cool to'), less, value, more);
+    box.append(make('span', 'f-label', kind === 'heat' ? 'Heat to' : 'Cool to'), less, value, more);
     t.steppers[kind] = {box, value, less, more};
     sets.append(box);
   }
@@ -253,7 +260,7 @@ function drawClimate(c) {
   if (key !== t.modeKey) {
     t.modeKey = key;
     t.modes.replaceChildren(...c.modes.map(m => {
-      const b = press('tab', MODE[m], () => { clearTimeout(t.timer); t.timer = 0; t.pending = {}; t.send({mode: m}); });
+      const b = press('f-tab', MODE[m], () => { clearTimeout(t.timer); t.timer = 0; t.pending = {}; t.send({mode: m}); });
       b.setAttribute('aria-pressed', String(m === c.mode));
       return b;
     }));
@@ -271,7 +278,7 @@ async function recall(args) {
 function sceneCard(s) {
   const b = press('scene', undefined, () => recall({id: s.id})), colors = make('span', 'colors');
   colors.style.padding = 0;
-  for (const c of s.colors.length ? s.colors : ['#333b38']) { const i = make('i'); i.style.background = c; colors.append(i); }
+  for (const c of s.colors.length ? s.colors : ['var(--f-soft)']) { const i = make('i'); i.style.background = c; colors.append(i); }
   b.append(colors, make('span', '', s.name));
   b.setAttribute('aria-pressed', String(s.active));
   return b;
@@ -294,7 +301,7 @@ function drawOwn(id) {
     const b = press('scene text', undefined, () => recall({light: id, index: x.index}));
     b.append(make('span', '', x.name));
     return b;
-  }) : [make('p', 'dl-caption', 'Loading')]));
+  }) : [make('p', '', 'Loading')]));
 }
 
 // ---- Color ----
@@ -427,7 +434,7 @@ function place(parent, nodes) {
   parent.replaceChildren(...nodes);
   if (before?.size) for (const n of nodes) {
     const was = before.get(n), now = n.getBoundingClientRect();
-    if (was && (was.left !== now.left || was.top !== now.top)) n.animate([{transform: `translate(${was.left - now.left}px,${was.top - now.top}px)`}, {transform: 'none'}], {duration: 380, easing: 'cubic-bezier(.22,.9,.28,1)'});
+    if (was && (was.left !== now.left || was.top !== now.top)) n.animate([{transform: `translate(${was.left - now.left}px,${was.top - now.top}px)`}, {transform: 'none'}], {duration: 423.607, easing: 'cubic-bezier(.16,1,.3,1)'});
   }
   for (const t of tiles.values()) if (t.drag && t.el.isConnected) t.sync();
 }
@@ -437,25 +444,89 @@ function go(id) { room = id; $('board').scrollTo(0, 0); $('strip').scrollTo(0, 0
 let tabKey = '', noticeKey = '', stripKey = '', pageKey = '', masterHeld = 0;
 const masterPump = pump(v => command('room', {id: room, bri: v}), 250);
 
+// Every room is always one tap away: the tabs that fit, then the rest under More.
 function drawTabs(missing) {
-  const list = [{id: '*', name: 'All'}, ...rooms()];
-  if (data.scenes?.length) list.push({id: 'scenes', name: 'Scenes'});
-  if (missing.length) list.push({id: 'lost', name: `Unreachable ${missing.length}`, quiet: true});
+  const list = [{id: '*', name: 'All', first: 1}, ...rooms().map(r => ({id: r.id, name: r.name, note: `${r.lights.filter(l => l.on).length} of ${r.lights.length} on`}))];
+  if (data.scenes?.length) list.push({id: 'scenes', name: 'Scenes', first: 1});
+  if (missing.length) list.push({id: 'lost', name: `Unreachable ${missing.length}`, first: 1});
   if (!list.some(r => r.id === room)) room = '*';
-  const key = JSON.stringify([room, list.map(r => [r.id, r.name])]);
-  if (key !== tabKey) {
+  const width = $('tabs').clientWidth, key = JSON.stringify([room, width, scale(), fontsIn, list.map(r => [r.id, r.name])]);
+  if (key !== tabKey && width) {
     tabKey = key;
-    $('tabs').replaceChildren($('marker') || marker, ...list.map(r => {
-      const b = press('tab' + (r.quiet ? ' quiet' : ''), r.name, () => go(r.id));
-      b.setAttribute('aria-pressed', String(r.id === room));
-      return b;
-    }));
+    const tab = r => { const b = press('f-tab', r.name, () => go(r.id)); b.setAttribute('aria-pressed', String(r.id === room)); return b; };
+    const more = press('f-tab', 'More', () => openPlaces(list)), all = list.map(tab);
+    more.setAttribute('aria-haspopup', 'dialog');
+    $('tabs').replaceChildren(marker, ...all, more);
+    const gap = parseFloat(getComputedStyle($('tabs')).columnGap) || 0, wide = all.map(b => b.offsetWidth + gap), total = wide.reduce((n, w) => n + w, 0);
+    if (total - gap <= width) more.remove();
+    else {
+      let left = width - more.offsetWidth;
+      const keep = new Set(), order = list.map((r, i) => i).sort((x, y) => (list[y].id === room) - (list[x].id === room) || (list[y].first || 0) - (list[x].first || 0) || x - y);
+      for (const i of order) { if (wide[i] > left) break; left -= wide[i]; keep.add(i); }
+      all.forEach((b, i) => { if (!keep.has(i)) b.remove(); });
+      more.textContent = `More ${list.length - keep.size}`;
+      while ($('tabs').scrollWidth > width && $('tabs').children.length > 3) [...$('tabs').children].reverse().find(b => b !== more && b !== marker && b.getAttribute('aria-pressed') !== 'true').remove();
+    }
     const on = $('tabs').querySelector('[aria-pressed=true]');
     marker.style.width = on.offsetWidth + 'px';
     marker.style.transform = `translateX(${on.offsetLeft}px)`;
     marker.style.opacity = 1;
   }
 }
+function openPlaces(list) {
+  $('placesList').replaceChildren(...list.map(r => {
+    const b = press('f-button', undefined, () => { $('places').close(); go(r.id); });
+    b.append(make('span', '', r.name)); if (r.note) b.append(make('span', 'f-label', r.note));
+    b.setAttribute('aria-pressed', String(r.id === room));
+    return b;
+  }));
+  $('places').showModal();
+  $('placesName').focus();
+}
+$('placesClose').addEventListener('click', () => $('places').close());
+$('places').addEventListener('click', e => { if (e.target === $('places')) $('places').close(); });
+
+// Faders fill the board: one row while they are wide enough, then two, then whole pages of them.
+function fit(count) {
+  const board = $('board'), u = scale(), gap = parseFloat(getComputedStyle(board).columnGap) || 0;
+  const least = 90 * u, best = 176 * u, one = document.body.classList.contains('one') && !document.body.classList.contains('narrow');
+  board.style.removeProperty('--col');
+  if (!upright() || !count) { $('pager').hidden = true; document.body.classList.remove('two'); return; }
+  $('pager').hidden = true;
+  const stage = $('stage').clientWidth, room = one && $('strip').children.length ? stage * .618 : stage - ($('side').children.length && !(document.body.classList.contains('one')) ? $('side').offsetWidth + 17 * u : 0);
+  const widthFor = (cols, space) => (space - gap * (cols - 1)) / cols;
+  const tall = board.clientHeight >= 400 * u;
+  let rows = 1, cols = count, w = widthFor(cols, room);
+  if (w < least && tall) { rows = 2; cols = Math.ceil(count / 2); w = widthFor(cols, room); }
+  if (w < least) {
+    $('pager').hidden = false;
+    const space = room - 61.5 * u, per = Math.max(1, Math.floor((space + gap) / (least + gap)));
+    w = widthFor(per, space);
+  }
+  w = Math.floor(Math.min(w, best));
+  document.body.classList.toggle('two', rows === 2);
+  board.style.setProperty('--rows', rows);
+  board.style.setProperty('--col', w + 'px');
+  board.style.setProperty('--need', $('pager').hidden ? cols * (w + gap) - gap + 'px' : room - 61.5 * u + 'px');
+  pagerState();
+}
+function pagerState() {
+  const b = $('board');
+  $('back').disabled = b.scrollLeft < 2;
+  $('next').disabled = b.scrollLeft > b.scrollWidth - b.clientWidth - 2;
+}
+const turn = by => {
+  const b = $('board'), gap = parseFloat(getComputedStyle(b).columnGap) || 0;
+  b.scrollTo({left: Math.round(b.scrollLeft / (b.clientWidth + gap) + by) * (b.clientWidth + gap), behavior: calm.matches ? 'instant' : 'smooth'});
+};
+$('next').addEventListener('click', () => turn(1));
+$('back').addEventListener('click', () => turn(-1));
+$('board').addEventListener('scroll', pagerState);
+
+let fontsIn = false;
+document.fonts?.ready.then(() => { fontsIn = true; render(); });
+addEventListener('resize', () => render());
+
 const marker = $('marker');
 
 function drawNotices() {
@@ -496,10 +567,16 @@ function drawPage(missing) {
 
 function render() {
   if (!data) return;
+  const {w, h} = size();
+  document.documentElement.dataset.theme = settings.theme || 'midnight';
   document.body.classList.toggle('across', !upright());
+  document.body.classList.toggle('low', h < 330);
+  document.body.classList.toggle('narrow', w < 760 && h >= 330);
+  document.body.classList.toggle('stack', w < 1200 && h >= 330);
   for (const [id, t] of tiles) if (t.up !== upright() || !light(id)) { if (t.drag) sizes.unobserve(t.drag); tiles.delete(id); }
   const missing = lost();
-  drawTabs(missing);
+  if (room !== '*' && room !== 'scenes' && room !== 'lost' && !rooms().some(r => r.id === room)) room = '*';
+  if (room === 'scenes' && !data.scenes?.length || room === 'lost' && !missing.length) room = '*';
   drawNotices();
 
   const special = room === 'scenes' || room === 'lost', list = special ? [] : visible(), lit = list.filter(l => l.on);
@@ -508,6 +585,7 @@ function render() {
   $('master').hidden = !list.length;
   $('summary').textContent = `${lit.length} of ${list.length} on`;
   $('roomColor').hidden = !list.some(l => l.can.color || l.can.k);
+  drawTabs(missing);
   $('roomColor').style.setProperty('--c', css(lit.find(l => l.color) || lit[0] || {}));
   if (Date.now() > masterHeld && !masterPump.busy) {
     const v = lit.length ? Math.round(lit.reduce((n, l) => n + (l.bri || 100), 0) / lit.length) : 0;
@@ -515,13 +593,16 @@ function render() {
     $('roomRange').value = v;
   }
 
-  const strip = special || room === '*' ? [] : (data.scenes || []).filter(s => s.room === room), key = JSON.stringify(strip);
-  if (key !== stripKey) { stripKey = key; const {scrollLeft: x, scrollTop: y} = $('strip'); $('strip').replaceChildren(...strip.map(sceneCard)); $('strip').scrollTo(x, y); }
+  const strip = special || room === '*' ? [] : (data.scenes || []).filter(s => s.room === room), slots = document.body.classList.contains('narrow') ? Math.max(2, Math.floor(w / 150)) : Infinity, key = JSON.stringify([strip, slots]);
+  if (key !== stripKey) { stripKey = key; const {scrollLeft: x, scrollTop: y} = $('strip'); $('strip').replaceChildren(...(strip.length > slots ? [...strip.slice(0, slots - 1).map(sceneCard), button(`${strip.length - slots + 1} more`, () => go('scenes'))] : strip.map(sceneCard))); $('strip').scrollTo(x, y); }
 
   const heat = room === '*' ? climates().map(drawClimate) : [];
   $('stage').hidden = special;
   document.body.classList.toggle('one', !special && room !== '*');
-  place($('board'), [...heat, ...list.map(drawTile)]);
+  place($('side'), heat);
+  const lights = list.map(drawTile);
+  place($('board'), lights);
+
   for (const t of tiles.values()) if (t.drag && t.el.isConnected && !t.el.classList.contains('live')) t.sync();
 
   const nothing = !special && !list.length && !heat.length;
@@ -529,6 +610,9 @@ function render() {
   $('loading').hidden = !nothing || !data.sources.some(s => s.state === 'loading');
   $('empty').hidden = !nothing || !$('loading').hidden || data.sources.some(s => s.state !== 'ok');
   $('empty').textContent = missing.length ? 'None of your lights can be reached right now. Open Unreachable to see them.' : 'No lights found. Add them in the Hue or Govee Home app first.';
+  // Last, once everything that shares the page has its size.
+  if (!special) fit(list.length);
+  for (const t of tiles.values()) if (t.el.isConnected && !t.el.classList.contains('live')) { const said = t.level.textContent; paint(t, t.value); t.level.textContent = said; t.sync?.(); }
   drawPicker();
 }
 

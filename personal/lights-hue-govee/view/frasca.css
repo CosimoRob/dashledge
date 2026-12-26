@@ -1,0 +1,73 @@
+/* FRASCA, The Fifth Order, edition 2.0. Tokens from design-system/claude/tokens.json in CosimoRob/FRASCA.
+   Regenerate from there rather than editing values here. Sizes follow Dashledge's display scale (--u). */
+@font-face{font-family:'Frasca Editorial';src:url(fonts/FrascaEditorial-Regular.woff) format('woff');font-weight:400;font-display:swap}
+@font-face{font-family:'Frasca Sans';src:url(fonts/FrascaSans-Regular.woff) format('woff');font-weight:400;font-display:swap}
+@font-face{font-family:'Frasca Mono';src:url(fonts/FrascaMono-Regular.woff) format('woff');font-weight:400;font-display:swap}
+:root{
+  --u:var(--px-scale,1);
+  --f-ultramarine:#2447c6;
+  --f-roman:#b32025;
+  --f-indigo:#101936;
+  --f-imperial:#303f91;
+  --f-cerulean:#168bcb;
+  --f-azure:#48b8f2;
+  --f-porcelain:#f4f8fd;
+  --f-architecture:#030d19;
+  --f-architecture-card:#081422;
+  --f-architecture-text:#b0c9de;
+  --f-architecture-kicker:#9bbbd4;
+  --f-architecture-line:#9fc7df55;
+  --f-error:#b73a45;
+  --f-space-0:calc(4.0px*var(--u));
+  --f-space-1:calc(6.472px*var(--u));
+  --f-space-2:calc(10.472px*var(--u));
+  --f-space-3:calc(16.944px*var(--u));
+  --f-space-4:calc(27.416px*var(--u));
+  --f-space-5:calc(44.361px*var(--u));
+  --f-space-6:calc(71.777px*var(--u));
+  --f-space-7:calc(116.138px*var(--u));
+  --f-space-8:calc(187.915px*var(--u));
+  --f-type-small:calc(12.578px*var(--u));
+  --f-type-0:calc(16px*var(--u));
+  --f-type-1:calc(20.352px*var(--u));
+  --f-type-2:calc(25.889px*var(--u));
+  --f-type-3:calc(32.931px*var(--u));
+  --f-type-4:calc(41.889px*var(--u));
+  --f-type-5:calc(53.283px*var(--u));
+  --f-type-6:calc(67.777px*var(--u));
+  --f-type-7:calc(86.214px*var(--u));
+  --f-control-min:calc(44.361px*var(--u));
+  --f-stroke:calc(1.618px*var(--u));
+  --f-radius:0px;
+  --f-radius-pill:100px;
+  --f-duration-0:100ms;
+  --f-duration-1:161.803ms;
+  --f-duration-2:261.803ms;
+  --f-duration-3:423.607ms;
+  --f-duration-4:685.41ms;
+  --f-ease-arrive:cubic-bezier(.16,1,.3,1);
+  --font-editorial:'Frasca Editorial', Georgia, serif;
+  --font-sans:'Frasca Sans', Arial, sans-serif;
+  --font-mono:'SFMono-Regular', Consolas, 'Frasca Mono', monospace;
+}
+:root{--f-bg:#0b1229;--f-surface:#111d3b;--f-soft:#18284c;--f-ink:#edf4ff;--f-muted:#a0b2d1;--f-line:#33476d;--f-accent:#9eb3ff;--f-bright:#48b8f2;--f-onAccent:#101936;}
+:root[data-theme=porcelain]{--f-bg:#f4f8fd;--f-surface:#ffffff;--f-soft:#e8f0fb;--f-ink:#101936;--f-muted:#53627d;--f-line:#c9d6e9;--f-accent:#303f91;--f-bright:#168bcb;--f-onAccent:#ffffff;}
+:root[data-theme=cerulean]{--f-bg:#edf8fd;--f-surface:#fafdff;--f-soft:#d9f0fc;--f-ink:#0c2944;--f-muted:#42667d;--f-line:#b2d9ec;--f-accent:#086ba2;--f-bright:#168bcb;--f-onAccent:#ffffff;}
+
+/* Components, from components/bundle.css, at reading size for a display at arm's length. */
+.f-button{display:inline-flex;align-items:center;justify-content:center;gap:var(--f-space-2);min-width:var(--f-control-min);min-height:var(--f-control-min);padding:0 var(--f-space-3);border:1px solid var(--f-line);border-radius:var(--f-radius);background:var(--f-surface);color:var(--f-ink);font:var(--f-type-0)/1.2 var(--font-sans);white-space:nowrap;cursor:pointer;transition:border-color var(--f-duration-1) var(--f-ease-arrive),background var(--f-duration-1) var(--f-ease-arrive)}
+.f-button:hover,.f-button.edge-pressed{border-color:var(--f-accent)}
+.f-button.edge-pressed,.f-button:active{background:var(--f-soft)}
+.f-button[aria-pressed=true]{border-color:var(--f-accent);color:var(--f-accent)}
+.f-button--primary{background:var(--f-accent);border-color:var(--f-accent);color:var(--f-onAccent)}
+.f-button--primary.edge-pressed,.f-button--primary:active{background:var(--f-accent);filter:brightness(1.1)}
+.f-button:disabled{opacity:.382;cursor:not-allowed}
+.f-tab{flex:none;min-width:var(--f-control-min);min-height:var(--f-control-min);padding:0 var(--f-space-2);background:none;border:0;border-bottom:2px solid transparent;color:var(--f-muted);font:var(--f-type-0)/1.2 var(--font-sans);white-space:nowrap;cursor:pointer;transition:color var(--f-duration-2) var(--f-ease-arrive)}
+.f-tab[aria-pressed=true]{color:var(--f-accent)}
+.f-switch{flex:none;width:calc(48px*var(--u));height:var(--f-control-min);padding:0;border:0;background:none;cursor:pointer;display:grid;place-items:center}
+.f-switch i{display:block;width:calc(44.361px*var(--u));height:calc(27.416px*var(--u));padding:calc(4px*var(--u));border-radius:var(--f-radius-pill);background:var(--f-line);transition:background var(--f-duration-1) var(--f-ease-arrive)}
+.f-switch i::before{content:"";display:block;width:calc(19.416px*var(--u));height:calc(19.416px*var(--u));border-radius:50%;background:var(--f-surface);transition:transform var(--f-duration-2) var(--f-ease-arrive)}
+.f-switch[aria-checked=true] i{background:var(--f-accent)}
+.f-switch[aria-checked=true] i::before{transform:translateX(calc(16.944px*var(--u)))}
+.f-label{font:calc(13px*var(--u))/1.4 var(--font-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--f-muted)}
+:focus-visible{outline:2px solid var(--f-bright);outline-offset:4px}

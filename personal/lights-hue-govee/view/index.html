@@ -4,10 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Lights &amp; Climate</title>
+<link rel="stylesheet" href="frasca.css">
 <link rel="stylesheet" href="style.css">
 <script defer src="view.js"></script>
 </head>
-<body class="dl-surface">
+<body>
 <main>
   <header>
     <nav id="tabs" aria-label="Rooms"><i id="marker" aria-hidden="true"></i></nav>
@@ -15,37 +16,45 @@
       <span id="summary"></span>
       <button class="dot" id="roomColor" type="button" aria-label="Color for these lights"><i></i></button>
       <div class="bar" id="roomBar"><i class="fill"></i><input id="roomRange" type="range" min="1" max="100" data-edge-range aria-label="Brightness for these lights"></div>
-      <button class="dl-button" id="roomOn" type="button">All on</button>
-      <button class="dl-button" id="roomOff" type="button">All off</button>
+      <button class="f-button" id="roomOn" type="button">All on</button>
+      <button class="f-button" id="roomOff" type="button">All off</button>
     </div>
   </header>
   <div id="notices"></div>
   <div id="stage">
+    <section id="side" aria-label="Thermostat"></section>
     <section id="board" aria-label="Lights"></section>
     <section id="strip" aria-label="Scenes in this room"></section>
+    <div id="pager" hidden><button class="f-button" id="next" type="button" aria-label="More lights">→</button><button class="f-button" id="back" type="button" aria-label="Earlier lights">←</button></div>
   </div>
   <section id="page" hidden></section>
-  <p class="dl-loading" id="loading">Finding your lights</p>
-  <p class="dl-empty" id="empty" hidden></p>
+  <p id="loading">Finding your lights</p>
+  <p id="empty" hidden></p>
 </main>
 <p id="toast" role="status"></p>
+<dialog id="places" aria-labelledby="placesName">
+  <div class="sheet">
+    <div class="sheet-head"><h2 id="placesName" tabindex="-1">Rooms</h2><button class="f-button f-button--primary" id="placesClose" type="button">Close</button></div>
+    <div id="placesList"></div>
+  </div>
+</dialog>
 <dialog id="picker" aria-labelledby="pickName">
   <div class="sheet">
     <div class="sheet-head">
       <i id="pickNow" aria-hidden="true"></i><h2 id="pickName" tabindex="-1"></h2>
-      <button class="dl-button" id="blink" type="button">Blink it</button>
-      <button class="dl-button" id="loop" type="button">Color loop</button>
-      <button class="dl-button" id="pickClose" type="button">Done</button>
+      <button class="f-button" id="blink" type="button">Blink it</button>
+      <button class="f-button" id="loop" type="button">Color loop</button>
+      <button class="f-button f-button--primary" id="pickClose" type="button">Done</button>
     </div>
     <div class="tools">
       <div id="wheel" role="img" aria-label="Color wheel. Tap a color."><canvas></canvas><i id="thumb"></i></div>
       <div class="controls">
         <div id="swatches" class="swatches"></div>
-        <label id="hueRow">Hue<span class="ramp"><canvas></canvas><input id="hue" type="range" min="0" max="359" data-edge-range></span></label>
-        <label id="satRow">Strength<span class="ramp"><canvas></canvas><input id="sat" type="range" min="0" max="100" data-edge-range></span></label>
-        <label id="whiteRow">White<span class="ramp"><canvas></canvas><input id="white" type="range" step="100" data-edge-range></span></label>
+        <label id="hueRow"><b class="f-label">Hue</b><span class="ramp"><canvas></canvas><input id="hue" type="range" min="0" max="359" data-edge-range></span></label>
+        <label id="satRow"><b class="f-label">Strength</b><span class="ramp"><canvas></canvas><input id="sat" type="range" min="0" max="100" data-edge-range></span></label>
+        <label id="whiteRow"><b class="f-label">White</b><span class="ramp"><canvas></canvas><input id="white" type="range" step="100" data-edge-range></span></label>
       </div>
-      <div id="own" hidden><h3>Scenes</h3><div id="ownList"></div></div>
+      <div id="own" hidden><h3 class="f-label">Scenes</h3><div id="ownList"></div></div>
     </div>
     <p class="fail" id="pickFail" role="alert"></p>
   </div>

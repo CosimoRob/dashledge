@@ -26,8 +26,8 @@ async function ask(path, params = '') {
   try { body = await r.json(); } catch { throw new WeatherError('The answer could not be read. The address should be https://api.ecowitt.net/'); }
   const code = Number(body?.code);
   if (code === 0) return body.data;
-  if (code === 40010 || code === 40017) throw new WeatherError('Ecowitt refused the Application Key. Check it in this widget’s settings.', {stop: true});
-  if (code === 40011 || code === 40018) throw new WeatherError('Ecowitt refused the API Key. Check it in the connection.', {stop: true});
+  if (code === 40010 || code === 40017) throw new WeatherError('Ecowitt refused the Application Key in this widget’s settings. Copy it again, and check that the two keys are not swapped.', {stop: true});
+  if (code === 40011 || code === 40018) throw new WeatherError('Ecowitt refused the API Key in the connection. Copy it again. The Application Key is fine.', {stop: true});
   if (code === 40012 || code === 40019) throw new WeatherError('Ecowitt does not know that MAC address. Check it in this widget’s settings.', {stop: true});
   if (code === -1 || code === 45001) throw new WeatherError('Ecowitt is busy. Trying again shortly.', {wait: 3 * 60 * 1000});
   throw new WeatherError('Ecowitt: ' + (text(body?.msg) || 'error ' + code));

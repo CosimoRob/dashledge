@@ -3,7 +3,7 @@
   "id": "plugin.robfrasca.weather",
   "title": "Ecowitt Weather",
   "description": "Live readings from your own Ecowitt station, under a sky that follows the weather outside.",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "category": "Home",
   "icon": "icon.svg",
   "license": "MIT",
@@ -20,6 +20,9 @@
       "query": "api_key"
     },
     "address": "origin",
+    "test": [
+      "api/v3/device/list"
+    ],
     "setup": {
       "intro": "Shows your Ecowitt station's readings, read from Ecowitt's cloud.",
       "steps": [

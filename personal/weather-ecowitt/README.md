@@ -25,6 +25,8 @@ The station is found from your account. If you have several, enter the one you w
 
 **Moving rain and wind** run only while it rains or blows. FRASCA bars endless decorative motion. This motion is a live reading, and one setting turns it off. Reduce Motion on the Mac does too.
 
+**Test** on the connection only checks that Ecowitt can be reached. Ecowitt needs both keys to check either, so the widget itself says if one is wrong.
+
 ## Where your keys are
 
 - The API Key is in Dashledge's credential store. This plugin's code never sees it.

@@ -1,6 +1,6 @@
 // A pretend OwnTone and Spotify helper, with the real ones' habits, for the tests.
 export function house(speakers) {
-  const h = {outputs: speakers.map((s, i) => ({id: String(9007199254740993n + BigInt(i)), name: s.name, selected: !!s.on, volume: s.vol ?? 10, needs_auth_key: !!s.locked, requires_auth: false, dead: !!s.dead})),
+  const h = {outputs: speakers.map((s, i) => ({id: String(9007199254740993n + BigInt(i)), name: s.name, selected: !!s.on, volume: s.vol ?? 10, needs_auth_key: false, requires_auth: false, code: s.code, shown: 0, dead: !!s.dead})),
     state: 'play', mac: true, down: false, helperDown: false, log: [], loudest: {}};
   const heard = o => { if (o.selected) h.loudest[o.name] = Math.max(h.loudest[o.name] || 0, o.volume); };
   const reply = (status, body) => ({ok: status < 300, status, json: async () => { if (body === undefined) throw new Error('empty'); return structuredClone(body); }});
@@ -12,6 +12,8 @@ export function house(speakers) {
       return reply(200, {mac: h.mac, playing: true, error: ''});
     }
     if (h.down) throw new Error('refused');
+    const one = method === 'GET' && h.outputs.find(x => u.pathname.endsWith('/' + x.id));
+    if (one) return reply(200, one);
     if (method === 'GET') return reply(200, u.pathname === '/api/player' ? {state: h.state} : {outputs: h.outputs});
     if (u.pathname === '/api/outputs/set') { for (const o of h.outputs) o.selected = json.outputs.includes(o.id); h.log.push('set'); return reply(204); }
     const o = h.outputs.find(x => u.pathname.endsWith('/' + x.id));
@@ -19,10 +21,19 @@ export function house(speakers) {
     if ('selected' in json) {
       h.log.push(`${o.name} ${json.selected ? 'on' : 'off'}`);
       if (json.selected && o.dead) return reply(400);
+      if (json.selected && o.code && !o.paired) { o.needs_auth_key = true; o.shown++; return reply(400); }
       // OwnTone lowers a new speaker to the loudest one already playing.
       const top = Math.max(0, ...h.outputs.filter(x => x.selected).map(x => x.volume));
       if (json.selected && h.state === 'play') o.volume = Math.min(o.volume, top);
       o.selected = json.selected;
+    }
+    if ('pin' in json) {
+      h.log.push(o.name + ' pin');
+      // A code works once, and only while it is on the screen.
+      const good = o.shown > (o.spent || 0) && json.pin === o.code;
+      o.spent = o.shown;
+      if (!good) return reply(400);
+      o.paired = true; o.needs_auth_key = false;
     }
     if ('volume' in json) { o.volume = json.volume; h.log.push(`${o.name} ${o.volume}`); }
     heard(o);

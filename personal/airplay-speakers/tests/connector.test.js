@@ -158,10 +158,33 @@ test('speakers marked one at a time never play together', async () => {
 });
 
 test('says why a speaker did not turn on', async () => {
-  const {c, id} = await start([{name: 'Dead', dead: true}, {name: 'Locked', locked: true}]);
+  const {c, id} = await start([{name: 'Dead', dead: true}]);
   await assert.rejects(c.do('switch', {id: id('Dead'), on: true}), /did not turn on/);
-  await assert.rejects(c.do('switch', {id: id('Locked'), on: true}), /pairing code/);
   assert.equal(c.see('Dead').busy, false);
+});
+
+test('a TV that wants a code shows it, pairs once, and starts at its fader', async () => {
+  const {h, c, id} = await start([{name: 'A', on: true, vol: 40}, {name: 'TV', vol: 10, code: '0420'}]);
+  assert.deepEqual(await c.do('switch', {id: id('TV'), on: true}), {pair: true});
+  assert.equal(c.see('TV').busy, false);
+  await assert.rejects(c.do('pair', {id: id('TV'), pin: '12'}), /4 to 8 digits/);
+  assert.equal(h.log.includes('TV pin'), false);
+  await assert.rejects(c.do('pair', {id: id('TV'), pin: '9999'}), /not accepted/);
+  assert.equal(h.out('TV').shown, 2, 'a refused code brings up a new one');
+  assert.equal(h.out('TV').selected, false);
+  assert.deepEqual(await c.do('pair', {id: id('TV'), pin: '0420'}), {ok: true});
+  assert.deepEqual([h.out('TV').selected, h.loudest.TV], [true, 10]);
+  await c.do('switch', {id: id('TV'), on: false});
+  assert.deepEqual(await c.do('switch', {id: id('TV'), on: true}), {ok: true});
+  assert.equal(JSON.stringify(c.memory).includes('0420'), false, 'the code is not kept');
+});
+
+test('a group goes on without a TV that still wants its code', async () => {
+  const {h, id, c} = await start([{name: 'A', vol: 20}, {name: 'TV', vol: 10, code: '0420'}]);
+  const again = run(source, h, {stored: {...c.memory, groups: [{id: 'g1', name: 'All', levels: {[id('A')]: 20, [id('TV')]: 10}}]}});
+  await again.poll();
+  assert.match((await again.do('group', {id: 'g1'})).note, /TV needs its pairing code/);
+  assert.equal(h.out('A').selected, true);
 });
 
 test('one missed answer keeps the faders; a real stop is reported and heals', async () => {

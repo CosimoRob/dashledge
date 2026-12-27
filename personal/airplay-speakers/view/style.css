@@ -161,3 +161,16 @@ header h1{margin:0;font:400 var(--f-type-3)/1.1 var(--font-editorial);letter-spa
 .hint{margin-top:var(--f-space-1);color:var(--f-muted);font-size:calc(15px*var(--u))}
 .stack #titles{flex:none}
 .stack #master{flex-wrap:wrap}
+#pair .sheet{gap:var(--f-space-2);width:min(calc(420px*var(--u)),calc(100vw - 2*var(--f-space-2)))}
+#pairHint{color:var(--f-muted)}
+#code{font:var(--f-type-3)/1 var(--font-mono);letter-spacing:.2em;text-align:center}
+#pad{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--f-space-1)}
+#pad .f-button{padding:0;font-size:var(--f-type-1)}
+#pad .f-button:nth-child(10){grid-column:2}
+.ends{display:flex;gap:var(--f-space-2)}
+.ends .f-button{flex:1}
+.low #pair .sheet{width:min(calc(720px*var(--u)),calc(100vw - 2*var(--f-space-2)))}
+.low #pad{grid-template-columns:repeat(11,1fr)}
+.low #pad .f-button:nth-child(10){grid-column:auto}
+.low #pair .sheet{grid-template-columns:1fr auto;align-items:center;gap:var(--f-space-1) var(--f-space-3)}
+.low #pair .sheet-head,.low #pad,.low #pair .ends{grid-column:1/-1}

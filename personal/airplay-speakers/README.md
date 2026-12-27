@@ -22,7 +22,7 @@ Play this Mac's Spotify on several AirPlay speakers in sync, with a fader and a 
 
 - **Limits** hold for faders, the master and groups. A level changed elsewhere is brought back within a few seconds. The panel never raises a limit by itself. OwnTone's own `max_volume` applies on top, so 100% here is that maximum.
 - **Names, limits and groups** stay in this plugin's Dashledge data on your computer and are shared by every page that shows the panel. Renaming a speaker here does not rename it in OwnTone.
-- A speaker that needs a pairing code must be paired once on OwnTone's own page.
+- **Pairing codes:** switching on a TV or speaker that wants a code makes it show one, and the panel opens a number pad for it. OwnTone remembers the pairing, so each one asks once. The panel keeps no codes.
 
 ## Tests
 

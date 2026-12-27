@@ -74,9 +74,10 @@ function tile(id) {
     t.switching = true;
     t.power.setAttribute('aria-checked', String(on));
     t.el.classList.toggle('on', on);
-    await command('switch', {id, on}, id);
+    const reply = await command('switch', {id, on}, id);
     t.switching = false;
     render();
+    if (reply?.pair) openPair(id);
   });
   t.power.setAttribute('role', 'switch');
   t.power.append(make('i'));
@@ -215,6 +216,56 @@ async function ask(title, value) {
   try { return (await Dashledge.keyboard.open({title, value, actionLabel: 'Save'}))?.trim() || null; }
   catch (e) { toast(e?.message || 'The keyboard did not open.'); return null; }
 }
+
+// ---- Pairing ----
+
+let pairing = null, code = '', pairBusy = false;
+function drawPair(hint) {
+  if (hint) $('pairHint').textContent = hint;
+  $('code').textContent = code.padEnd(4, '·');
+  for (const b of $('pad').children) b.disabled = pairBusy;
+  $('pairAgain').disabled = pairBusy;
+  $('pairGo').disabled = pairBusy || code.length < 4;
+}
+const SHOWN = 'Type the code now on its screen.';
+function openPair(id) {
+  if ($('pair').open) return;
+  pairing = id; code = ''; pairBusy = false;
+  $('pairName').textContent = 'Pair ' + (speaker(id)?.name || 'this speaker');
+  drawPair(SHOWN);
+  $('setup').close();
+  $('pair').showModal();
+  $('pairName').focus();
+}
+function type(key) {
+  if (pairBusy) return;
+  code = key === 'back' ? code.slice(0, -1) : (code + key).slice(0, 8);
+  drawPair();
+}
+// One request at a time: each one can change the code on the screen.
+async function pairStep(name, args, wait) {
+  const id = pairing;
+  pairBusy = true; drawPair(wait);
+  let reply, problem = '';
+  try { reply = await Dashledge.command(name, {id, ...args}); } catch (e) { problem = e?.message || 'That did not work.'; }
+  if (pairing !== id) return;
+  pairBusy = false; code = '';
+  if (problem || reply?.pair) return drawPair(problem || SHOWN);
+  $('pair').close();
+  toast((speaker(id)?.name || 'The speaker') + ' is paired and on.');
+}
+for (const k of ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0']) $('pad').append(button(k, () => type(k)));
+{ const b = button('⌫', () => type('back')); b.setAttribute('aria-label', 'Delete a digit'); $('pad').append(b); }
+const sendCode = () => { if (!pairBusy && code.length >= 4) pairStep('pair', {pin: code}, 'Pairing'); };
+$('pairGo').addEventListener('click', sendCode);
+$('pairAgain').addEventListener('click', () => pairStep('switch', {on: true}, 'Asking for a new code'));
+$('pairCancel').addEventListener('click', () => $('pair').close());
+$('pair').addEventListener('close', () => { pairing = null; code = ''; });
+$('pair').addEventListener('keydown', e => {
+  if (/^\d$/.test(e.key)) type(e.key);
+  else if (e.key === 'Backspace') type('back');
+  else if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') sendCode();
+});
 
 // ---- Set up ----
 

@@ -53,5 +53,14 @@
     <section><h3 class="f-label">Volume limits</h3><p class="hint">Nothing on this panel can go past a limit. Speakers marked One at a time never play together.</p><div class="rows" id="speakerRows"></div></section>
   </div>
 </dialog>
+<dialog id="pair" aria-labelledby="pairName">
+  <div class="sheet">
+    <div class="sheet-head"><h2 id="pairName" tabindex="-1"></h2><button class="f-button" id="pairCancel" type="button">Cancel</button></div>
+    <p id="pairHint" role="status"></p>
+    <p id="code" aria-label="Code"></p>
+    <div id="pad"></div>
+    <div class="ends"><button class="f-button" id="pairAgain" type="button">Show a new code</button><button class="f-button f-button--primary" id="pairGo" type="button">Pair</button></div>
+  </div>
+</dialog>
 </body>
 </html>

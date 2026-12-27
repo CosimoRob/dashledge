@@ -20,7 +20,7 @@ for (const c of dashledge.connections || []) {
 }
 const {owntone, helper} = sources;
 
-let speakers = new Map();   // id: {id, name, on, vol, locked, busy, guard}
+let speakers = new Map();   // id: {id, name, on, vol, busy, guard}
 let playing = false, mac = null, mix = null;
 
 // ---- What this computer remembers ----
@@ -70,6 +70,8 @@ function queued(s, job) {
 class Trouble extends Error {
   constructor(status, message) { super(message); this.status = status; }
 }
+// The TV or speaker is showing a code that someone has to type here.
+class NeedsCode extends Error {}
 async function call(s, method, path, body) {
   let r;
   try {
@@ -99,7 +101,6 @@ async function turnOff(s) {
 // The level goes first, so a speaker never starts louder than its fader. OwnTone may lower it
 // to the loudest speaker already playing, so it goes again once the speaker is on.
 async function turnOn(s, v = s.vol) {
-  if (s.locked) throw new Error(`${nameOf(s)} needs a pairing code. Enter it on OwnTone's own page first.`);
   // Speakers marked "one at a time" never play together.
   if (pref(s.id).solo) for (const o of on()) if (o !== s && pref(o.id).solo) await turnOff(o);
   if (s.on) return level(s, v);
@@ -113,6 +114,10 @@ async function turnOn(s, v = s.vol) {
     s.guard = {vol: v, until: Date.now() + SETTLE};
     await put(s, {volume: v});
   } catch (e) {
+    // OwnTone answers 400 for a speaker without power and for one that wants a code.
+    if (e.status === 400 && (await call(owntone, 'GET', 'api/outputs/' + s.id))?.needs_auth_key === true) {
+      throw new NeedsCode(`${nameOf(s)} needs its pairing code. Switch it on by itself to enter it.`);
+    }
     throw e.status === 400 || e.status === 500 ? new Error(`${nameOf(s)} did not turn on. Check that it has power.`) : e;
   } finally { s.busy = false; }
 }
@@ -125,7 +130,7 @@ async function read() {
     const id = String(o?.id ?? '');
     if (!/^\d{1,20}$/.test(id)) continue;
     const s = speakers.get(id) || {id};
-    Object.assign(s, {name: text(o.name) || 'Speaker', on: o.selected === true, vol: known(o.volume) ? percent(o.volume) : 0, locked: o.needs_auth_key === true || o.requires_auth === true});
+    Object.assign(s, {name: text(o.name) || 'Speaker', on: o.selected === true, vol: known(o.volume) ? percent(o.volume) : 0});
     next.set(id, s);
   }
   speakers = next;
@@ -173,7 +178,25 @@ function find(id) {
 }
 
 command('set', async a => { if (known(a.vol)) await level(find(a.id), a.vol); });
-command('switch', async a => { const s = find(a.id); await (a.on === true ? turnOn(s) : turnOff(s)); });
+// {pair: true} means the speaker is now showing a code, for 'pair' to pass on.
+command('switch', async a => {
+  const s = find(a.id);
+  if (a.on !== true) return turnOff(s);
+  try { await turnOn(s); } catch (e) { if (e instanceof NeedsCode) return {pair: true}; throw e; }
+});
+// OwnTone keeps the pairing, not the code, so each speaker asks once.
+command('pair', async a => {
+  const s = find(a.id), pin = String(a.pin ?? '');
+  if (!/^\d{4,8}$/.test(pin)) throw new Error('A code has 4 to 8 digits.');
+  try { await put(s, {pin}); }
+  catch (e) {
+    if (e.status !== 400) throw e;
+    // A refused code is spent. Turning the speaker on again brings up a new one.
+    try { await turnOn(s); return; }
+    catch (again) { throw again instanceof NeedsCode ? new Error('That code was not accepted. Enter the new one now on the screen.') : again; }
+  }
+  await turnOn(s);
+});
 command('master', async a => { if (known(a.vol)) await moveMaster(a.vol); });
 command('off', async () => {
   await call(owntone, 'PUT', 'api/outputs/set', {outputs: []});

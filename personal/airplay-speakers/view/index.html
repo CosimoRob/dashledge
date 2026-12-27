@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AirPlay Speakers</title>
+<link rel="stylesheet" href="frasca.css">
+<link rel="stylesheet" href="style.css">
+<script defer src="glow.js"></script>
+<script defer src="view.js"></script>
+</head>
+<body class="one">
+<canvas id="glow" aria-hidden="true"></canvas>
+<main>
+  <header>
+    <div id="titles"><h1>Speakers</h1><span id="summary"></span></div>
+    <div id="master" hidden>
+      <div id="macSwitch" hidden><span id="macName">This Mac</span><button class="f-switch" id="macOn" type="button" role="switch" aria-labelledby="macName"><i></i></button></div>
+      <div class="bar" id="masterBar"><i class="fill"></i><i class="cap" hidden></i><span class="level"></span><input id="masterRange" type="range" min="0" max="100" data-edge-range aria-label="Volume of every speaker that is on"></div>
+      <button class="f-button" id="allOff" type="button">All off</button>
+      <button class="f-button" id="showGroups" type="button">Groups</button>
+      <button class="f-button" id="open" type="button">Set up</button>
+    </div>
+  </header>
+  <div id="notices"></div>
+  <div id="stage">
+    <section id="board" aria-label="Speakers"></section>
+    <section id="strip" aria-label="Groups"></section>
+    <div id="pager" hidden><button class="f-button" id="next" type="button" aria-label="More speakers">→</button><button class="f-button" id="back" type="button" aria-label="Earlier speakers">←</button></div>
+  </div>
+  <div id="loading"><div class="aperture"><svg class="on-dark" xmlns="http://www.w3.org/2000/svg" viewBox="-5 -5 171.8034 110" aria-hidden="true">
+  <g fill="none" stroke="#FFFFFF" stroke-width="1.618034">
+    <rect width="161.8034" height="100"/>
+    <path d="M100 0V100M100 61.8034H161.8034M123.6068 61.8034V100" opacity=".382"/>
+    <path d="M0 100A100 100 0 0 1 100 0A61.8034 61.8034 0 0 1 161.8034 61.8034A38.1966 38.1966 0 0 1 123.6068 100A23.6068 23.6068 0 0 1 100 76.3932"/>
+  </g>
+  <circle cx="100" cy="61.8034" r="2.618034" fill="#B32025"/>
+</svg><svg class="on-light" xmlns="http://www.w3.org/2000/svg" viewBox="-5 -5 171.8034 110" aria-hidden="true">
+  <g fill="none" stroke="#101936" stroke-width="1.618034">
+    <rect width="161.8034" height="100"/>
+    <path d="M100 0V100M100 61.8034H161.8034M123.6068 61.8034V100" opacity=".382"/>
+    <path d="M0 100A100 100 0 0 1 100 0A61.8034 61.8034 0 0 1 161.8034 61.8034A38.1966 38.1966 0 0 1 123.6068 100A23.6068 23.6068 0 0 1 100 76.3932"/>
+  </g>
+  <circle cx="100" cy="61.8034" r="2.618034" fill="#B32025"/>
+</svg></div><p>Finding your speakers</p></div>
+  <p id="empty" hidden></p>
+</main>
+<p id="toast" role="status"></p>
+<dialog id="setup" aria-labelledby="setupName">
+  <div class="sheet">
+    <div class="sheet-head"><h2 id="setupName" tabindex="-1">Set up</h2><button class="f-button" id="look" type="button">Settings</button><button class="f-button f-button--primary" id="setupClose" type="button">Done</button></div>
+    <section><h3 class="f-label">Groups</h3><div class="rows" id="groupRows"></div></section>
+    <section><h3 class="f-label">Volume limits</h3><p class="hint">Nothing on this panel can go past a limit. Speakers marked One at a time never play together.</p><div class="rows" id="speakerRows"></div></section>
+  </div>
+</dialog>
+</body>
+</html>

@@ -1,0 +1,58 @@
+{
+  "apiVersion": 2,
+  "id": "plugin.robfrasca.speakers",
+  "title": "AirPlay Speakers",
+  "description": "Play this Mac's Spotify on several AirPlay speakers in sync, with a fader for each and saved groups.",
+  "version": "0.1.0",
+  "category": "Media",
+  "icon": "icon.svg",
+  "license": "MIT",
+  "minAppVersion": "0.39.0",
+  "platforms": ["macos"],
+  "view": {"entry": "view/index.html", "viewport": "native", "theme": false},
+  "sources": {
+    "min": 1,
+    "max": 2,
+    "auth": "none",
+    "address": "origin",
+    "types": [
+      {
+        "id": "owntone",
+        "label": "OwnTone",
+        "auth": "none",
+        "test": ["api/config"],
+        "setup": {
+          "intro": "Controls your AirPlay speakers through OwnTone on this Mac.",
+          "steps": ["Start OwnTone on this Mac.", "Enter the address http://localhost:3689/ and save."],
+          "address": {"label": "OwnTone address", "placeholder": "http://localhost:3689/"}
+        }
+      },
+      {
+        "id": "helper",
+        "label": "This Mac",
+        "auth": "bearer",
+        "test": ["v1/state"],
+        "setup": {
+          "intro": "Lets the panel play Spotify on this Mac too, in time with the speakers.",
+          "steps": ["Run install.sh from the airplay-helper folder. It copies the helper key.", "Enter the address http://127.0.0.1:8378/ and paste the key."],
+          "address": {"label": "Helper address", "placeholder": "http://127.0.0.1:8378/"},
+          "credential": {"label": "Helper key"}
+        }
+      }
+    ]
+  },
+  "permissions": ["ui", "settings", "settings.choices", "keyboard"],
+  "connector": {
+    "entry": "connector.js",
+    "storage": 65536,
+    "commands": ["refresh", "set", "switch", "master", "off", "mac", "speaker", "group", "save", "forget"],
+    "touchCommands": ["group"]
+  },
+  "settings": [
+    {"id": "hidden", "label": "Hide these speakers", "type": "multi", "dynamic": true, "default": []},
+    {"id": "sliders", "label": "Volume faders", "type": "choice", "options": [{"value": "vertical", "label": "Vertical faders"}, {"value": "horizontal", "label": "Horizontal bars"}], "default": "vertical"},
+    {"id": "theme", "label": "FRASCA theme", "type": "choice", "options": [{"value": "midnight", "label": "Midnight"}, {"value": "porcelain", "label": "Porcelain"}, {"value": "cerulean", "label": "Cerulean"}], "default": "midnight"},
+    {"id": "glow", "label": "Room glow", "type": "choice", "options": [{"value": "full", "label": "Full"}, {"value": "soft", "label": "Soft"}, {"value": "off", "label": "Off"}], "default": "full"},
+    {"id": "corners", "label": "Corners", "type": "choice", "options": [{"value": "soft", "label": "Rounded"}, {"value": "square", "label": "Square"}], "default": "soft"}
+  ]
+}

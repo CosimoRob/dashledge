@@ -15,7 +15,8 @@ let spotify = ["com.spotify.client", "com.spotify.client.helper", "com.spotify.c
 
 func log(_ s: String) { print(ISO8601DateFormatter().string(from: Date()), s) }
 func seconds(_ host: UInt64) -> Double { Double(AudioConvertHostTimeToNanos(host)) / 1e9 }
-func hostNow() -> Double { seconds(mach_absolute_time()) }
+/// The clock OwnTone plays by. The Mac keeps adjusting it, so it differs slightly from the audio host clock.
+func hostNow() -> Double { var t = timespec(); clock_gettime(CLOCK_MONOTONIC, &t); return Double(t.tv_sec) + Double(t.tv_nsec) / 1e9 }
 
 struct Settings: Codable { var mac = false; var trimMs = 0 }
 
@@ -23,8 +24,19 @@ final class Tap {
     private var tap = AudioObjectID(kAudioObjectUnknown), device = AudioObjectID(kAudioObjectUnknown), proc: AudioDeviceIOProcID?
     private let queue = DispatchQueue(label: "capture", qos: .userInteractive)
 
+    private(set) var left = 0, right = 1    // where the output device keeps its stereo pair
+
+    static func value<T>(_ object: AudioObjectID, _ selector: AudioObjectPropertySelector, _ scope: AudioObjectPropertyScope, _ start: T) -> T? {
+        var a = AudioObjectPropertyAddress(mSelector: selector, mScope: scope, mElement: kAudioObjectPropertyElementMain), n = UInt32(MemoryLayout<T>.size), v = start
+        return withUnsafeMutablePointer(to: &v) { AudioObjectGetPropertyData(object, &a, 0, nil, &n, $0) } == noErr ? v : nil
+    }
+
     func start(rate: (Double) -> Void, _ sink: @escaping (UnsafePointer<AudioBufferList>) -> Void) throws {
-        let d = CATapDescription(stereoMixdownOfProcesses: [])
+        // A stereo mixdown is divided by the device's channel count: 18 dB too quiet on an 8-channel display,
+        // and a jump in level when the output changes. So tap the output device itself and take its stereo pair.
+        guard let output = Tap.value(AudioObjectID(kAudioObjectSystemObject), kAudioHardwarePropertyDefaultOutputDevice, kAudioObjectPropertyScopeGlobal, AudioObjectID(0)), output != 0,
+              let uid = Tap.value(output, kAudioDevicePropertyDeviceUID, kAudioObjectPropertyScopeGlobal, "" as CFString) else { throw Failure("no sound output") }
+        let d = CATapDescription(processes: [], deviceUID: uid as String, stream: 0)
         d.name = "Spotify to OwnTone"; d.uuid = UUID(); d.isPrivate = true
         d.bundleIDs = spotify; d.isProcessRestoreEnabled = true     // follows Spotify when it restarts
         d.muteBehavior = .mutedWhenTapped
@@ -33,6 +45,10 @@ final class Tap {
         var address = AudioObjectPropertyAddress(mSelector: kAudioTapPropertyFormat, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
         try check(AudioObjectGetPropertyData(tap, &address, 0, nil, &size, &format), "read the tap's format")
         guard format.mFormatFlags & kAudioFormatFlagIsFloat != 0, format.mBitsPerChannel == 32, format.mSampleRate > 0 else { stop(); throw Failure("unexpected capture format") }
+        let count = UInt32(format.mChannelsPerFrame), pair = Tap.value(output, kAudioDevicePropertyPreferredChannelsForStereo, kAudioObjectPropertyScopeOutput, (UInt32(1), UInt32(2))) ?? (1, 2)
+        let fits = pair.0 >= 1 && pair.1 >= 1 && pair.0 <= count && pair.1 <= count
+        left = fits ? Int(pair.0) - 1 : 0; right = fits ? Int(pair.1) - 1 : min(1, Int(count) - 1)
+        log("output has \(count) channels; using \(left + 1) and \(right + 1)")
         rate(format.mSampleRate)
         let about: [String: Any] = [
             kAudioAggregateDeviceNameKey: "Spotify to OwnTone", kAudioAggregateDeviceUIDKey: UUID().uuidString,
@@ -56,9 +72,9 @@ final class Tap {
 }
 
 final class Helper: @unchecked Sendable {
-    private let lock = NSLock()                 // guards streamer, reader, pacer, offset, settings
+    private let lock = NSLock()                 // guards streamer, reader, anchor, behind, settings
     private var streamer = Streamer(), reader = DelayedReader(), settings = Settings()
-    private var pacer = Pacer(), offsets = [Double](), offset: Double?   // OwnTone's position minus the Mac's clock
+    private var anchor = Anchor(), behind: Double?, meter = Meter()
     private var settled = false, ours = true, waitUntil: Double?   // is OwnTone ready for a new stream?
     private let work = DispatchQueue(label: "work", qos: .userInteractive)
     private let tap = Tap()
@@ -74,6 +90,11 @@ final class Helper: @unchecked Sendable {
         every(0.01) { self.tick() }
         every(1) { self.pollSpeakers() }
         every(0.5) { self.pollDelay() }
+        var a = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyDefaultOutputDevice, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+        AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &a, work) { _, _ in
+            guard self.tapped else { return }
+            log("the Mac's output changed"); self.tap.stop(); self.tapped = false; self.retryAt = 0; self.hold()
+        }
         NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange, object: nil, queue: nil) { _ in
             self.work.async { self.stopMac() }  // tick starts it again on the new output
         }
@@ -126,13 +147,13 @@ final class Helper: @unchecked Sendable {
         get("player") { j in
             let now = hostNow()
             self.lock.lock(); defer { self.lock.unlock() }
-            guard let start, start == self.streamer.start, now - asked < 0.1, j?["state"] as? String == "play",
+            guard let start, start == self.streamer.start, now - asked < 0.05, j?["state"] as? String == "play",
                   let at = j?["item_progress_ms"] as? Double, at > 0 else { return }
-            let heard = at / 1000, behind = Double(self.streamer.stream.end) / streamRate - heard
-            guard behind > 0.2, behind < 15 else { return }
-            self.offsets.append(heard - (asked + now) / 2); if self.offsets.count > 9 { self.offsets.removeFirst() }
-            self.offset = median(self.offsets)
-            self.streamer.pace = self.pacer.update(behind)
+            // `now`, not the middle of the request: reading late can only add to the lag, never move the anchor ahead.
+            let heard = at / 1000, sent = Double(self.streamer.stream.end) / streamRate
+            guard sent - heard > 2, sent - heard < 15 else { return }
+            self.anchor.update(position: heard, clock: now)
+            self.behind = sent - now - self.anchor.offset!
         }
     }
 
@@ -150,13 +171,14 @@ final class Helper: @unchecked Sendable {
     }
     private func captured(_ list: UnsafePointer<AudioBufferList>) {
         let b = UnsafeMutableAudioBufferListPointer(UnsafeMutablePointer(mutating: list)), now = hostNow()
-        guard let first = b.first, let l = first.mData?.assumingMemoryBound(to: Float.self) else { return }
+        guard let first = b.first, let p = first.mData?.assumingMemoryBound(to: Float.self) else { return }
         let channels = max(1, Int(first.mNumberChannels)), frames = Int(first.mDataByteSize) / 4 / channels
+        let l = min(tap.left, channels - 1), r = min(tap.right, channels - 1)
         lock.lock(); defer { lock.unlock() }
-        if channels >= 2 { for i in 0..<frames { streamer.captured(l[i * channels], l[i * channels + 1], now: now) } }
-        else {
-            let r = b.count > 1 ? b[1].mData?.assumingMemoryBound(to: Float.self) ?? l : l
-            for i in 0..<frames { streamer.captured(l[i], r[i], now: now) }
+        if channels > 1 || b.count == 1 { for i in 0..<frames { streamer.captured(p[i * channels + l], p[i * channels + r], now: now) } }
+        else {      // one buffer per channel
+            guard let a = b[min(tap.left, b.count - 1)].mData?.assumingMemoryBound(to: Float.self), let c = b[min(tap.right, b.count - 1)].mData?.assumingMemoryBound(to: Float.self) else { return }
+            for i in 0..<frames { streamer.captured(a[i], c[i], now: now) }
         }
     }
 
@@ -178,11 +200,14 @@ final class Helper: @unchecked Sendable {
             pipe = open(pipePath, O_WRONLY | O_NONBLOCK | O_NOFOLLOW)
             guard pipe >= 0 else { lastError = "OwnTone is not reading the pipe"; retryAt = now + 2; return }
             lastError = ""; pending = []; ours = true
-            lock.lock(); streamer.begin(now: now); offsets = []; offset = nil; pacer.reset(); reader.reset(); lock.unlock()
+            lock.lock(); streamer.begin(now: now); anchor = Anchor(); behind = nil; reader.reset(); lock.unlock()
             log("playing")
         }
-        lock.lock(); let block = streamer.pull(now: now), silent = streamer.silent, mac = settings.mac; lock.unlock()
+        lock.lock(); let block = streamer.pull(now: now), silent = streamer.silent, mac = settings.mac, lag = anchor.lag; lock.unlock()
         guard let block, silent < 8 else { endStream(); return }
+        // Start fresh before the lag empties OwnTone's buffer: between songs if possible.
+        if lag > 1.6 || (lag > 0.8 && silent > 0.3) { log("starting fresh"); endStream(); return }
+        lock.lock(); meter.add(block); lock.unlock()
         pending += pcm16(block)
         while !pending.isEmpty {
             let n = pending.withUnsafeBytes { write(pipe, $0.baseAddress, $0.count) }
@@ -199,7 +224,7 @@ final class Helper: @unchecked Sendable {
         guard pipe >= 0 else { return }
         close(pipe); pipe = -1; pending = []; settled = false; waitUntil = nil
         stopPlayer()
-        lock.lock(); streamer.end(); offset = nil; offsets = []; pacer.reset(); lock.unlock()
+        lock.lock(); streamer.end(); anchor = Anchor(); behind = nil; lock.unlock()
         log("stopped")
     }
 
@@ -213,11 +238,11 @@ final class Helper: @unchecked Sendable {
             let b = UnsafeMutableAudioBufferListPointer(out)
             guard let self, b.count > 1, let l = b[0].mData?.assumingMemoryBound(to: Float.self), let r = b[1].mData?.assumingMemoryBound(to: Float.self) else { return noErr }
             self.lock.lock(); defer { self.lock.unlock() }
-            guard self.streamer.start != nil, let offset = self.offset, time.pointee.mFlags.contains(.hostTimeValid) else {
+            guard self.streamer.start != nil, let offset = self.anchor.offset, time.pointee.mFlags.contains(.hostTimeValid) else {
                 for i in 0..<Int(count) { l[i] = 0; r[i] = 0 }
                 silence.pointee = true; return noErr
             }
-            let heard = seconds(time.pointee.mHostTime) + extra
+            let heard = hostNow() + seconds(time.pointee.mHostTime) - seconds(mach_absolute_time()) + extra
             let want = (heard + offset - Double(self.settings.trimMs) / 1000) * streamRate
             self.reader.read(self.streamer.stream, want: want, count: Int(count)) { l[$0] = $1; r[$0] = $2 }
             return noErr
@@ -232,7 +257,9 @@ final class Helper: @unchecked Sendable {
         work.sync {
             lock.lock(); defer { lock.unlock() }
             var s: [String: Any] = ["mac": settings.mac, "trimMs": settings.trimMs, "speakersOn": speakersOn, "capturing": tapped, "playing": pipe >= 0, "error": lastError]
-            if let behind = pacer.behind { s["delayMs"] = Int((behind * 1000).rounded()) }
+            if let l = meter.levels { s["peakDb"] = (l.peak * 10).rounded() / 10; s["averageDb"] = (l.average * 10).rounded() / 10 }
+            s["lagMs"] = Int((anchor.lag * 1000).rounded())
+            if let behind { s["delayMs"] = Int((behind * 1000).rounded()) }
             return s
         }
     }

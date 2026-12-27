@@ -52,15 +52,13 @@ struct Sinc {
 }
 
 /// Turns captured audio, which runs on the sound device's clock, into a 44.1 kHz stream that runs
-/// on the Mac's clock. OwnTone plays very slightly slower than that, so `pace` holds the stream back
-/// by the same amount. Without it the speakers would fall further and further behind Spotify.
+/// on the Mac's monotonic clock. OwnTone plays on that clock too, so the delay never drifts.
 struct Streamer {
     static let lead = 0.06          // seconds of capture kept in hand
     private(set) var capture = Ring(frames: 1 << 17)
     private(set) var stream = Ring(frames: 1 << 20)   // about 23 s, for the delayed Mac playback
     private(set) var start: Double?
     private(set) var silent = 0.0
-    var pace = 0.0                  // 0.0001 is 0.01 % faster
     private var last = 0.0, owed = 0.0
     private var captureRate = 48_000.0, sinc = Sinc(cutoff: 0.9), pos = 0.0, smooth = 0.0, starved = true
     private var lastLoud = -1.0
@@ -76,7 +74,7 @@ struct Streamer {
     }
     func hearsSound(now: Double) -> Bool { lastLoud >= 0 && now - lastLoud < 0.3 }
     mutating func begin(now: Double) {
-        start = now; last = now; owed = 0; pace = 0; silent = 0; starved = true; smooth = 0; stream = Ring(frames: 1 << 20)
+        start = now; last = now; owed = 0; silent = 0; starved = true; smooth = 0; stream = Ring(frames: 1 << 20)
     }
     mutating func end() { start = nil }
 
@@ -84,7 +82,7 @@ struct Streamer {
     mutating func pull(now: Double) -> [Float]? {
         guard start != nil else { return [] }
         if now - last > 0.5 { return nil }
-        owed += (now - last) * streamRate * (1 + pace); last = now
+        owed += (now - last) * streamRate; last = now
         let due = Int64(owed)
         if due <= 0 { return [] }
         owed -= Double(due)
@@ -127,18 +125,33 @@ struct DelayedReader {
     }
 }
 
-/// Keeps the speakers a constant time behind Spotify, whatever OwnTone's own pace is.
-struct Pacer {
-    private var recent = [Double](), target: Double?
-    private(set) var behind: Double?
-    mutating func reset() { self = Pacer() }
-    /// `seconds`: how much sound has been sent but not heard yet. Returns the pace to use.
-    mutating func update(_ seconds: Double) -> Double {
-        recent.append(seconds); if recent.count > 9 { recent.removeFirst() }
-        let now = median(recent); behind = now
-        if target == nil, recent.count == 9 { target = now }
-        guard let target else { return 0 }
-        return max(-0.001, min(0.001, (target - now) * 0.02))
+/// When the speakers play what. OwnTone plays frame n at a fixed time after its start, by the Mac's
+/// monotonic clock. The position it reports can only lag behind that, because it misses a timer tick
+/// now and then. So the furthest it has been ahead is the truth, and the rest is lag.
+struct Anchor {
+    private(set) var offset: Double?        // position minus clock, in seconds
+    private(set) var lag = 0.0              // how much of OwnTone's 2 second buffer is used up
+    private var recent = [Double]()
+    mutating func update(position: Double, clock: Double) {
+        let now = position - clock
+        offset = max(offset ?? now, now)
+        recent.append(offset! - now); if recent.count > 9 { recent.removeFirst() }
+        lag = median(recent)
+    }
+}
+
+/// Peak and average level of the last few seconds, in decibels below full scale.
+struct Meter {
+    private var blocks = [(peak: Float, power: Double, n: Int)](), peak: Float = 0, power = 0.0, n = 0
+    mutating func add(_ x: [Float]) {
+        for v in x { peak = max(peak, abs(v)); power += Double(v) * Double(v) }
+        n += x.count
+        if n >= 88_200 { blocks.append((peak, power, n)); if blocks.count > 10 { blocks.removeFirst() }; peak = 0; power = 0; n = 0 }
+    }
+    var levels: (peak: Double, average: Double)? {
+        let total = blocks.reduce(0) { $0 + $1.n }, top = blocks.map(\.peak).max() ?? 0
+        guard total > 0, top > 0 else { return nil }
+        return (20 * log10(Double(top)), 10 * log10(blocks.reduce(0) { $0 + $1.power } / Double(total)))
     }
 }
 
@@ -195,14 +208,16 @@ func selfTest() -> Bool {
         hw += 512 / (streamRate * 1.0002)
     }
     check("the Mac plays a click on time", abs(heard - (800_000 / streamRate + 1.5)) < 0.002, String(format: "(off by %.2f ms)", (heard - 800_000 / streamRate - 1.5) * 1000))
-    // A player that runs 220 ppm slow, reporting in 10 ms steps, must not fall further behind.
-    var pacer = Pacer(), sent = 2.6, played = 0.0, first = 0.0, pace = 0.0
-    for i in 0..<7200 {
-        sent += 0.5 * (1 + pace); played += 0.5 * (1 - 0.00022)
-        pace = pacer.update(sent - (played * 100).rounded(.down) / 100)
-        if i == 20 { first = sent - played }
+    // An hour of a player that loses 10 to 30 ms now and then, reporting in 10 ms steps.
+    var anchor = Anchor(), lost = 0.0, t = 100.0
+    for i in 0..<7190 {
+        t += 0.5; if i % 300 == 299 { lost += [0.01, 0.02, 0.03][i / 300 % 3] }
+        anchor.update(position: ((t - 102.6 - lost + 5) * 100).rounded(.down) / 100, clock: t + Double(i % 7) / 1000)
     }
-    check("an hour of playing keeps the same delay", abs(sent - played - first) < 0.03, String(format: "(moved %.0f ms)", (sent - played - first) * 1000))
+    check("lost ticks don't move the Mac", abs(anchor.offset! + 97.6) < 0.011, String(format: "(off by %.0f ms after losing %.0f)", (anchor.offset! + 97.6) * 1000, lost * 1000))
+    check("lost ticks are counted", abs(anchor.lag - lost) < 0.02)
+    var meter = Meter(); meter.add((0..<176_400).map { Float(0.5 * sin(Double($0) * 0.1)) })
+    check("the meter reads a half-scale tone", abs(meter.levels!.peak + 6.02) < 0.05 && abs(meter.levels!.average + 9.03) < 0.05)
     check("samples clamp", pcm16([2, -2, 0]) == [255, 127, 0, 128, 0, 0])
     return ok
 }

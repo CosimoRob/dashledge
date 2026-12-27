@@ -22,7 +22,7 @@ Receivers can jump to full volume over AirPlay. Set a low `max_volume` for each 
 
 `http://127.0.0.1:8378/v1/state`, with `Authorization: Bearer <key>`. The key is in `~/Library/Application Support/AirPlaySpotifyHelper/key`.
 
-- `GET` returns `mac`, `trimMs`, `delayMs`, `speakersOn`, `capturing`, `playing` and `error`.
+- `GET` returns `mac`, `trimMs`, `delayMs`, `speakersOn`, `capturing`, `playing` and `error`, plus the signal's `peakDb` and `averageDb`, and `lagMs`: how far OwnTone has fallen behind its own clock.
 - `POST {"mac": true, "trimMs": 0}` turns this Mac's playback on and moves it later (or, if negative, earlier) in milliseconds.
 
 It listens on this Mac only, and every request needs the key.
@@ -30,6 +30,9 @@ It listens on this Mac only, and every request needs the key.
 ## Good to know
 
 - Play, pause and skip reach the speakers about 2 seconds late. OwnTone needs that time to keep them in sync.
+- Keep Spotify's own volume at 100% and set the loudness per speaker. Its slider weakens the signal for every speaker.
+- Set levels with OwnTone's faders. Some speakers apply OwnTone's level on top of their own volume, so their knob can't get past it.
+- On a Mac, OwnTone 29.4 doesn't notice missed timer ticks, so `lagMs` grows. The helper starts a fresh stream before that causes dropouts, between songs if it can.
 - After a rebuild, macOS asks for the audio permission again. Until you choose **Allow**, Spotify plays on the Mac.
 - Apps that route this Mac's sound, such as Elgato Wave Link, can keep playing Spotify on the Mac. Quit them while the speakers are on.
 - Each speaker's own volume control works too, but turning the speaker off and on goes back to its fader in OwnTone.

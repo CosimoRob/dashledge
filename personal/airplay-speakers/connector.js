@@ -51,7 +51,7 @@ function emit() {
   const data = {
     sources: Object.values(sources).map(s => ({kind: s.kind, state: s.state, error: s.error})),
     playing, mac: mac && {...mac},
-    speakers: [...speakers.values()].map(s => ({id: s.id, name: nameOf(s), own: s.name, on: s.on, vol: s.vol, limit: limitOf(s.id), solo: pref(s.id).solo === true, busy: !!s.busy})),
+    speakers: [...speakers.values()].map(s => ({id: s.id, name: nameOf(s), own: s.name, on: s.on, vol: s.vol, offset: s.offset, limit: limitOf(s.id), solo: pref(s.id).solo === true, busy: !!s.busy})),
     master: master(),
     groups: groups.map(g => ({id: g.id, name: g.name, active: active(g), levels: g.levels})),
   };
@@ -130,7 +130,7 @@ async function read() {
     const id = String(o?.id ?? '');
     if (!/^\d{1,20}$/.test(id)) continue;
     const s = speakers.get(id) || {id};
-    Object.assign(s, {name: text(o.name) || 'Speaker', on: o.selected === true, vol: known(o.volume) ? percent(o.volume) : 0});
+    Object.assign(s, {name: text(o.name) || 'Speaker', on: o.selected === true, vol: known(o.volume) ? percent(o.volume) : 0, offset: known(o.offset_ms) ? o.offset_ms : 0});
     next.set(id, s);
   }
   speakers = next;
@@ -196,6 +196,16 @@ command('pair', async a => {
     catch (again) { throw again instanceof NeedsCode ? new Error('That code was not accepted. Enter the new one now on the screen.') : again; }
   }
   await turnOn(s);
+});
+// OwnTone reads a speaker's timing only as it connects, so one that is on goes off and on again.
+command('timing', async a => {
+  const s = find(a.id);
+  if (!known(a.ms)) return;
+  const ms = Math.min(1000, Math.max(-1000, Math.round(a.ms)));
+  if (ms === s.offset) return;
+  await put(s, {offset_ms: ms});
+  s.offset = ms;
+  if (s.on) { const v = s.vol; await turnOff(s); await turnOn(s, v); }
 });
 command('master', async a => { if (known(a.vol)) await moveMaster(a.vol); });
 command('off', async () => {

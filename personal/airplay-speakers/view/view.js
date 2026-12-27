@@ -267,12 +267,48 @@ $('pair').addEventListener('keydown', e => {
   else if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') sendCode();
 });
 
+// ---- Timing ----
+
+let timed = null, ms = 0, timingTimer = 0, timingBusy = false;
+const inWords = v => (v ? `${Math.abs(v)} ms ${v < 0 ? 'earlier' : 'later'}` : 'No correction');
+function drawTiming() {
+  $('timingNow').textContent = inWords(ms) + (timingTimer || timingBusy ? ' …' : '');
+  for (const b of $('timingSteps').children) b.disabled = Math.abs(limit(ms + b.by, -1000, 1000) - ms) < 1;
+}
+function openTiming(id) {
+  timed = id; ms = speaker(id).offset;
+  $('timingName').textContent = 'Timing of ' + speaker(id).name;
+  drawTiming();
+  $('timing').showModal();
+  $('timingName').focus();
+}
+// Several quick taps become one change, since each one reconnects the speaker.
+async function applyTiming() {
+  timingTimer = 0;
+  if (timingBusy) return;
+  const id = timed;
+  timingBusy = true; drawTiming();
+  while (timed === id && speaker(id) && ms !== speaker(id).offset && !timingTimer) if (!(await command('timing', {id, ms}))) { ms = speaker(id)?.offset ?? 0; break; }
+  timingBusy = false; drawTiming();
+}
+for (const [label, by] of [['Earlier 50', -50], ['Earlier 10', -10], ['Later 10', 10], ['Later 50', 50]]) {
+  const b = button(label, () => { ms = limit(ms + by, -1000, 1000); clearTimeout(timingTimer); timingTimer = setTimeout(applyTiming, 900); drawTiming(); });
+  b.by = by;
+  $('timingSteps').append(b);
+}
+$('timingClose').addEventListener('click', () => $('timing').close());
+// Leaving early keeps the last change.
+$('timing').addEventListener('close', () => {
+  if (timingTimer) { clearTimeout(timingTimer); timingTimer = 0; command('timing', {id: timed, ms}); }
+  timed = null;
+});
+
 // ---- Set up ----
 
 let setupKey = '';
 function drawSetup() {
   if (!$('setup').open) return;
-  const key = JSON.stringify([data.groups, data.speakers.map(s => [s.id, s.name, s.own, s.limit, s.solo, hidden(s)])]);
+  const key = JSON.stringify([data.groups, data.speakers.map(s => [s.id, s.name, s.own, s.limit, s.solo, s.offset, hidden(s)])]);
   if (key === setupKey) return;
   setupKey = key;
   $('groupRows').replaceChildren(...data.groups.map(g => {
@@ -300,7 +336,7 @@ function drawSetup() {
     only.setAttribute('role', 'switch'); only.setAttribute('aria-checked', String(s.solo)); only.setAttribute('aria-label', `${s.name}: one at a time`);
     only.append(make('i'));
     solo.append(make('small', '', 'One at a time'), only);
-    row.append(title, button('Rename', async () => { const name = await ask('Name this speaker', s.name); if (name) command('speaker', {id: s.id, name}); }), solo, steps);
+    row.append(title, button('Rename', async () => { const name = await ask('Name this speaker', s.name); if (name) command('speaker', {id: s.id, name}); }), button(s.offset ? 'Timing ' + (s.offset < 0 ? '−' : '+') + Math.abs(s.offset) : 'Timing', () => openTiming(s.id)), solo, steps);
     return row;
   }));
 }

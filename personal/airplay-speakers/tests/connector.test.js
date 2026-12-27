@@ -179,6 +179,16 @@ test('a TV that wants a code shows it, pairs once, and starts at its fader', asy
   assert.equal(JSON.stringify(c.memory).includes('0420'), false, 'the code is not kept');
 });
 
+test('a timing correction reconnects a speaker that is on, at the same level', async () => {
+  const {h, c, id} = await start(three);
+  await c.do('timing', {id: id('A'), ms: -120});
+  assert.deepEqual([h.out('A').heard, h.out('A').selected, h.out('A').volume, h.loudest.A, c.see('A').offset], [-120, true, 40, 40, -120]);
+  h.log.length = 0;
+  await c.do('timing', {id: id('A'), ms: -120});
+  await c.do('timing', {id: id('C'), ms: -5000});
+  assert.deepEqual([h.log, h.out('C').offset_ms, h.out('C').selected], [[], -1000, false]);
+});
+
 test('a group goes on without a TV that still wants its code', async () => {
   const {h, id, c} = await start([{name: 'A', vol: 20}, {name: 'TV', vol: 10, code: '0420'}]);
   const again = run(source, h, {stored: {...c.memory, groups: [{id: 'g1', name: 'All', levels: {[id('A')]: 20, [id('TV')]: 10}}]}});

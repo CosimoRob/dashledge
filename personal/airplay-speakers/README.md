@@ -7,6 +7,7 @@ Play this Mac's Spotify on several AirPlay speakers in sync, with a fader and a 
 - **Groups:** **Save group** keeps the speakers that are on, their levels, and whether this Mac plays. Tapping a group turns those speakers on and every other speaker off.
 - **This Mac:** switches Spotify on this Mac's own output. Its volume and mute stay on the Mac.
 - **Set up:** a volume limit and your own name for each speaker, and changes to groups.
+- **Timing:** in **Set up**, corrects a speaker or TV that sounds later or earlier than the others, by ear.
 - **One at a time:** speakers marked this way in **Set up** never play together when you use this panel, such as a TV and the soundbar connected to it.
 - **Settings:** hide any speaker, vertical or horizontal faders, theme, glow and corners. **All off** also turns off hidden speakers.
 

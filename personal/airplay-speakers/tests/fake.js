@@ -1,6 +1,6 @@
 // A pretend OwnTone and Spotify helper, with the real ones' habits, for the tests.
 export function house(speakers) {
-  const h = {outputs: speakers.map((s, i) => ({id: String(9007199254740993n + BigInt(i)), name: s.name, selected: !!s.on, volume: s.vol ?? 10, needs_auth_key: false, requires_auth: false, code: s.code, shown: 0, dead: !!s.dead})),
+  const h = {outputs: speakers.map((s, i) => ({id: String(9007199254740993n + BigInt(i)), name: s.name, selected: !!s.on, volume: s.vol ?? 10, offset_ms: 0, heard: 0, needs_auth_key: false, requires_auth: false, code: s.code, shown: 0, dead: !!s.dead})),
     state: 'play', mac: true, down: false, helperDown: false, log: [], loudest: {}};
   const heard = o => { if (o.selected) h.loudest[o.name] = Math.max(h.loudest[o.name] || 0, o.volume); };
   const reply = (status, body) => ({ok: status < 300, status, json: async () => { if (body === undefined) throw new Error('empty'); return structuredClone(body); }});
@@ -26,7 +26,9 @@ export function house(speakers) {
       const top = Math.max(0, ...h.outputs.filter(x => x.selected).map(x => x.volume));
       if (json.selected && h.state === 'play') o.volume = Math.min(o.volume, top);
       o.selected = json.selected;
+      if (o.selected) o.heard = o.offset_ms;   // read only as it connects
     }
+    if ('offset_ms' in json) o.offset_ms = json.offset_ms;
     if ('pin' in json) {
       h.log.push(o.name + ' pin');
       // A code works once, and only while it is on the screen.

@@ -53,6 +53,14 @@
     <section><h3 class="f-label">Volume limits</h3><p class="hint">Nothing on this panel can go past a limit. Speakers marked One at a time never play together.</p><div class="rows" id="speakerRows"></div></section>
   </div>
 </dialog>
+<dialog id="timing" aria-labelledby="timingName">
+  <div class="sheet">
+    <div class="sheet-head"><h2 id="timingName" tabindex="-1"></h2><button class="f-button f-button--primary" id="timingClose" type="button">Done</button></div>
+    <p class="hint">If it sounds late, like an echo after the others, tap Earlier. It goes quiet for a few seconds after each change.</p>
+    <p id="timingNow" role="status"></p>
+    <div class="ends" id="timingSteps"></div>
+  </div>
+</dialog>
 <dialog id="pair" aria-labelledby="pairName">
   <div class="sheet">
     <div class="sheet-head"><h2 id="pairName" tabindex="-1"></h2><button class="f-button" id="pairCancel" type="button">Cancel</button></div>

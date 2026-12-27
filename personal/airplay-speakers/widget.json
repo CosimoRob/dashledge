@@ -3,7 +3,7 @@
   "id": "plugin.robfrasca.speakers",
   "title": "AirPlay Speakers",
   "description": "Play this Mac's Spotify on several AirPlay speakers in sync, with a fader for each and saved groups.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "category": "Media",
   "icon": "icon.svg",
   "license": "MIT",
@@ -45,7 +45,7 @@
   "connector": {
     "entry": "connector.js",
     "storage": 65536,
-    "commands": ["refresh", "set", "switch", "pair", "master", "off", "mac", "speaker", "group", "save", "forget"],
+    "commands": ["refresh", "set", "switch", "pair", "timing", "master", "off", "mac", "speaker", "group", "save", "forget"],
     "touchCommands": ["group", "pair"]
   },
   "settings": [

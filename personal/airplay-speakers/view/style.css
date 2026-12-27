@@ -174,3 +174,6 @@ header h1{margin:0;font:400 var(--f-type-3)/1.1 var(--font-editorial);letter-spa
 .low #pad .f-button:nth-child(10){grid-column:auto}
 .low #pair .sheet{grid-template-columns:1fr auto;align-items:center;gap:var(--f-space-1) var(--f-space-3)}
 .low #pair .sheet-head,.low #pad,.low #pair .ends{grid-column:1/-1}
+#timing .sheet{gap:var(--f-space-2);width:min(calc(620px*var(--u)),calc(100vw - 2*var(--f-space-2)))}
+#timingNow{font:var(--f-type-2)/1.3 var(--font-mono);text-align:center}
+#timingSteps .f-button{padding:0 var(--f-space-1)}

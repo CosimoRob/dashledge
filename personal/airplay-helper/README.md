@@ -5,6 +5,7 @@ Plays Spotify from this Mac on several AirPlay speakers in sync, through [OwnTon
 - Captures Spotify only, with a Core Audio process tap. Other apps are never captured, and nothing is recorded to disk.
 - Captures only while a speaker is on in OwnTone. With every speaker off, or OwnTone stopped, Spotify plays on the Mac as usual.
 - Can also play on this Mac, delayed to match the speakers. The Mac's own volume and mute work as usual.
+- Sends the song, artist and cover to TVs and receivers that show them (`nowplaying.swift`). Spotify announces the song on this Mac, and the cover comes from Spotify's public page for it.
 
 **Needs:** macOS 26, the Xcode Command Line Tools (not the full Xcode), and OwnTone 29.1 or newer in `~/owntone_data` (or set `OWNTONE_DIR`).
 
@@ -12,7 +13,7 @@ Plays Spotify from this Mac on several AirPlay speakers in sync, through [OwnTon
 
 Run `bash install.sh`. It builds the helper, tests it, and starts it and OwnTone at login. The first time a speaker is on, macOS asks to let the helper record system audio.
 
-`bash uninstall.sh` removes the helper and both login items. It keeps OwnTone.
+`bash uninstall.sh` removes the helper and the login items. It keeps OwnTone.
 
 ## Before you play anything
 
@@ -29,6 +30,7 @@ It listens on this Mac only, and every request needs the key.
 
 ## Good to know
 
+- The cover shows from the first song change, play or pause after login.
 - Play, pause and skip reach the speakers about 2 seconds late. OwnTone needs that time to keep them in sync.
 - Keep Spotify's own volume at 100% and set the loudness per speaker. Its slider weakens the signal for every speaker.
 - Set levels with OwnTone's faders. Some speakers apply OwnTone's level on top of their own volume, so their knob can't get past it.

@@ -13,7 +13,7 @@ SERVER="$OWNTONE/usr/sbin/owntone"; CONF="$OWNTONE/etc/owntone.conf"; PIPE="$OWN
 APP="$HOME/Library/Application Support/AirPlaySpotifyHelper"
 BUNDLE="$APP/AirPlay Spotify Helper.app"
 AGENTS="$HOME/Library/LaunchAgents"
-LABEL=com.robfrasca.airplay-spotify-helper; OTLABEL=com.robfrasca.owntone
+LABEL=com.robfrasca.airplay-spotify-helper; OTLABEL=com.robfrasca.owntone; NPLABEL=com.robfrasca.airplay-now-playing
 ME="gui/$(id -u)"
 xml() { printf '%s' "$1" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g'; }
 
@@ -21,14 +21,19 @@ umask 077
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 echo "Building..."
 bash "$HERE/build.sh" "$TMP/helper"
-"$TMP/helper" --self-test >/dev/null || { echo "The helper's self-test failed. Nothing was installed."; exit 1; }
+bash "$HERE/build.sh" "$TMP/nowplaying" "$HERE/nowplaying.swift"
+"$TMP/helper" --self-test >/dev/null && "$TMP/nowplaying" --self-test >/dev/null || { echo "A self-test failed. Nothing was installed."; exit 1; }
 
 mkdir -p "$APP" "$AGENTS" "$OWNTONE/media" "$OWNTONE/var/run"
-if [ -e "$PIPE" ] && [ ! -p "$PIPE" ]; then echo "$PIPE exists and is not a pipe. Move it, then run this again."; exit 1; fi
-[ -p "$PIPE" ] || mkfifo -m 600 "$PIPE"
+for P in "$PIPE" "$PIPE.metadata"; do
+  if [ -e "$P" ] && [ ! -p "$P" ]; then echo "$P exists and is not a pipe. Move it, then run this again."; exit 1; fi
+  [ -p "$P" ] || mkfifo -m 600 "$P"
+done
 [ -s "$APP/key" ] || openssl rand -hex 32 > "$APP/key"
 
 launchctl bootout "$ME/$LABEL" 2>/dev/null || true
+launchctl bootout "$ME/$NPLABEL" 2>/dev/null || true
+rm -f "$APP/nowplaying"; cp "$TMP/nowplaying" "$APP/nowplaying"
 rm -rf "$BUNDLE"; mkdir -p "$BUNDLE/Contents/MacOS"
 cp "$TMP/helper" "$BUNDLE/Contents/MacOS/helper"
 cat > "$BUNDLE/Contents/Info.plist" <<PL
@@ -80,7 +85,9 @@ for _ in $(seq 1 40); do pgrep -u "$(id -u)" -f "^$SERVER " >/dev/null || break;
 if pgrep -u "$(id -u)" -f "^$SERVER " >/dev/null; then echo "OwnTone did not stop. Try again in a minute."; exit 1; fi
 agent "$OTLABEL" /dev/null "$SERVER" -f -c "$CONF" -P "$OWNTONE/var/run/owntone.pid"
 agent "$LABEL" "$APP/helper.log" "$BUNDLE/Contents/MacOS/helper"
+agent "$NPLABEL" "$APP/nowplaying.log" "$APP/nowplaying" "$PIPE.metadata"
 launchctl bootstrap "$ME" "$AGENTS/$OTLABEL.plist"
+launchctl bootstrap "$ME" "$AGENTS/$NPLABEL.plist"
 launchctl bootstrap "$ME" "$AGENTS/$LABEL.plist"
 
 echo "Starting. If macOS asks, allow OwnTone to find devices on your local network."

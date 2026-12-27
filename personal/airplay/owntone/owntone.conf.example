@@ -1,0 +1,33 @@
+# The settings that differ from OwnTone 29.4's own owntone.conf. Change them there; don't replace the file.
+# HOME stands for your home folder, written out in full.
+
+general {
+	uid = "YOUR MAC USER NAME"
+	logfile = "HOME/owntone_data/var/log/owntone.log"
+	# Only this Mac may control the speakers. The API has no password here.
+	trusted_networks = { "localhost" }
+	# Never turn a speaker on by itself.
+	speaker_autoselect = no
+}
+library {
+	directories = { "HOME/owntone_data/media" }
+}
+audio {
+	# The helper plays on this Mac, not OwnTone.
+	type = "disabled"
+}
+mpd {
+	port = 0
+}
+
+# One block for each speaker, with its exact name. The scale is 0 to 11.
+# Start low: a receiver can jump to full volume over AirPlay.
+# Don't add a nickname: OwnTone 29.4 then ignores max_volume.
+airplay "SPEAKER NAME" {
+	max_volume = 2
+}
+# A device that must never play:
+#airplay "OTHER MAC" {
+#	max_volume = 1
+#	exclude = true
+#}

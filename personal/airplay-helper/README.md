@@ -9,6 +9,8 @@ Plays Spotify from this Mac on several AirPlay speakers in sync, through [OwnTon
 
 **Needs:** macOS 26, the Xcode Command Line Tools (not the full Xcode), and OwnTone 29.1 or newer in `~/owntone_data` (or set `OWNTONE_DIR`).
 
+The [full documentation](../airplay/README.md) covers the whole system, including how to build OwnTone.
+
 ## Install
 
 Run `bash install.sh`. It builds the helper, tests it, and starts it and OwnTone at login. The first time a speaker is on, macOS asks to let the helper record system audio.

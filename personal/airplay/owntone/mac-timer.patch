@@ -1,0 +1,58 @@
+Count missed timer ticks on the Mac. For OwnTone 29.4 (GPL-2.0-or-later, the same as OwnTone).
+
+diff --git a/src/misc.c b/src/misc.c
+index 3bbfc1b..27ab375 100644
+--- a/src/misc.c
++++ b/src/misc.c
+@@ -1897,6 +1897,20 @@ clock_getres(clockid_t clock_id, struct timespec *res)
+ 
+ #include <sys/time.h> /* ITIMER_REAL */
+ 
++/* setitimer() doesn't report missed signals, so count them from the clock */
++static uint64_t timer_start_ns;
++static uint64_t timer_interval_ns;
++static uint64_t timer_ticks;
++
++static uint64_t
++timer_now_ns(void)
++{
++  struct timespec ts;
++
++  clock_gettime(CLOCK_MONOTONIC, &ts);
++  return (uint64_t)ts.tv_sec * 1000000000ULL + ts.tv_nsec;
++}
++
+ int
+ timer_create(clockid_t clock_id, void *sevp, timer_t *timer_id)
+ {
+@@ -1935,15 +1949,27 @@ timer_settime(timer_t timer_id, int flags, const struct itimerspec *tp, struct i
+   TIMESPEC_TO_TIMEVAL(&(tv.it_value), &(tp->it_value));
+   TIMESPEC_TO_TIMEVAL(&(tv.it_interval), &(tp->it_interval));
+ 
++  timer_interval_ns = (uint64_t)tp->it_interval.tv_sec * 1000000000ULL + tp->it_interval.tv_nsec;
++  timer_ticks = 0;
++  timer_start_ns = timer_now_ns();
++
+   return setitimer(ITIMER_REAL, &tv, NULL);
+ }
+ 
+ int
+ timer_getoverrun(timer_t timer_id)
+ {
+-  /* since we don't know if there have been signals that weren't delivered,
+-     assume none */
+-  return 0;
++  uint64_t due;
++  uint64_t missed;
++
++  if (timer_interval_ns == 0)
++    return 0;
++
++  due = (timer_now_ns() - timer_start_ns) / timer_interval_ns;
++  missed = (due > timer_ticks + 1) ? due - timer_ticks - 1 : 0;
++  timer_ticks += 1 + missed;
++
++  return (int)MIN(missed, 1000000);
+ }
+ 
+ #endif /* HAVE_TIMER_SETTIME */

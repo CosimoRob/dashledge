@@ -2,6 +2,8 @@
 
 Play this Mac's Spotify on several AirPlay speakers in sync, with a fader and a switch for each.
 
+The [full documentation](../airplay/README.md) covers the whole system, setup from nothing and repairs.
+
 - **Faders:** drag to change a speaker's volume, or tap to set a level. The bottom is silent, but the speaker stays connected. An off speaker's fader shows the level it will start at.
 - **Master:** the bar at the top moves every speaker that is on and keeps their balance. It stops where the first speaker reaches its limit.
 - **Groups:** **Save group** keeps the speakers that are on, their levels, and whether this Mac plays. Tapping a group turns those speakers on and every other speaker off.
@@ -23,7 +25,7 @@ Play this Mac's Spotify on several AirPlay speakers in sync, with a fader and a 
 
 - **Limits** hold for faders, the master and groups. A level changed elsewhere is brought back within a few seconds. The panel never raises a limit by itself. OwnTone's own `max_volume` applies on top, so 100% here is that maximum.
 - **Names, limits and groups** stay in this plugin's Dashledge data on your computer and are shared by every page that shows the panel. Renaming a speaker here does not rename it in OwnTone.
-- **Pairing codes:** switching on a TV or speaker that wants a code makes it show one, and the panel opens a number pad for it. OwnTone remembers the pairing, so each one asks once. The panel keeps no codes.
+- **Pairing codes:** switching on a TV or speaker that wants a code makes it show one, and the panel opens a number pad for it. OwnTone remembers the pairing, so each one asks once. The panel keeps no codes. If a TV refuses every code, use the [pairing tool](../airplay/SETUP.md#pair-a-tv-that-refuses-its-code).
 
 ## Tests
 

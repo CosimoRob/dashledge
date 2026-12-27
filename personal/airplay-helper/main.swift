@@ -59,7 +59,7 @@ final class Helper: @unchecked Sendable {
     private let lock = NSLock()                 // guards streamer, reader, pacer, offset, settings
     private var streamer = Streamer(), reader = DelayedReader(), settings = Settings()
     private var pacer = Pacer(), offsets = [Double](), offset: Double?   // OwnTone's position minus the Mac's clock
-    private var resumeMs = 0.0, startMs = 0.0   // OwnTone's position carries on from a pause
+    private var settled = false, ours = true, waitUntil: Double?   // is OwnTone ready for a new stream?
     private let work = DispatchQueue(label: "work", qos: .userInteractive)
     private let tap = Tap()
     private var tapped = false, retryAt = 0.0, pipe: Int32 = -1, pending = [UInt8](), misses = 0, lastError = ""
@@ -100,16 +100,26 @@ final class Helper: @unchecked Sendable {
             }
             self.misses = 0
             self.speakersOn = list.contains { $0["selected"] as? Bool == true }
+            if !self.tapped { self.settle() }
             if self.speakersOn { self.hold() } else { self.release() }
         }
+    }
+    /// A resumed pipe plays 2 seconds later than a new one, and OwnTone counts its position differently.
+    /// So the last stream is stopped, not left paused, and every stream starts from zero.
+    private func settle() {
+        get("player") { j in
+            guard self.pipe < 0, !self.settled, let state = j?["state"] as? String else { return }
+            if state == "stop" || !self.ours { self.settled = true } else { self.stopPlayer() }
+        }
+    }
+    private func stopPlayer() {
+        var r = URLRequest(url: ownTone.appendingPathComponent("player/stop")); r.httpMethod = "PUT"
+        web.dataTask(with: r).resume()
     }
     /// How long after its capture a frame is heard from the speakers, from OwnTone's own position.
     private func pollDelay() {
         guard pipe >= 0 else {
-            if tapped { get("player") { j in
-                guard self.pipe < 0, let state = j?["state"] as? String, state != "play" else { return }
-                self.resumeMs = state == "pause" ? j?["item_progress_ms"] as? Double ?? 0 : 0
-            } }
+            if tapped { settle() }
             return
         }
         let asked = hostNow(); lock.lock(); let start = streamer.start; lock.unlock()
@@ -117,8 +127,8 @@ final class Helper: @unchecked Sendable {
             let now = hostNow()
             self.lock.lock(); defer { self.lock.unlock() }
             guard let start, start == self.streamer.start, now - asked < 0.1, j?["state"] as? String == "play",
-                  let at = j?["item_progress_ms"] as? Double, at > self.startMs else { return }
-            let heard = (at - self.startMs) / 1000, behind = Double(self.streamer.stream.end) / streamRate - heard
+                  let at = j?["item_progress_ms"] as? Double, at > 0 else { return }
+            let heard = at / 1000, behind = Double(self.streamer.stream.end) / streamRate - heard
             guard behind > 0.2, behind < 15 else { return }
             self.offsets.append(heard - (asked + now) / 2); if self.offsets.count > 9 { self.offsets.removeFirst() }
             self.offset = median(self.offsets)
@@ -157,11 +167,17 @@ final class Helper: @unchecked Sendable {
         if pipe < 0 {
             lock.lock(); let sound = streamer.hearsSound(now: now); lock.unlock()
             guard sound, now >= retryAt else { return }
+            // Let OwnTone finish the last stream first, but not for ever.
+            if !settled {
+                if waitUntil == nil { waitUntil = now + 5 }
+                if now < waitUntil! { return }
+            }
+            waitUntil = nil
             var info = stat()
             guard lstat(pipePath, &info) == 0, info.st_mode & S_IFMT == S_IFIFO else { lastError = "the pipe is missing"; retryAt = now + 5; return }
             pipe = open(pipePath, O_WRONLY | O_NONBLOCK | O_NOFOLLOW)
             guard pipe >= 0 else { lastError = "OwnTone is not reading the pipe"; retryAt = now + 2; return }
-            lastError = ""; pending = []; startMs = resumeMs
+            lastError = ""; pending = []; ours = true
             lock.lock(); streamer.begin(now: now); offsets = []; offset = nil; pacer.reset(); reader.reset(); lock.unlock()
             log("playing")
         }
@@ -181,7 +197,8 @@ final class Helper: @unchecked Sendable {
     private func endStream() {
         stopMac()
         guard pipe >= 0 else { return }
-        close(pipe); pipe = -1; pending = []
+        close(pipe); pipe = -1; pending = []; settled = false; waitUntil = nil
+        stopPlayer()
         lock.lock(); streamer.end(); offset = nil; offsets = []; pacer.reset(); lock.unlock()
         log("stopped")
     }

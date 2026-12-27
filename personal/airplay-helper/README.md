@@ -1,0 +1,37 @@
+# AirPlay Spotify helper
+
+Plays Spotify from this Mac on several AirPlay speakers in sync, through [OwnTone](https://owntone.github.io/owntone-server/).
+
+- Captures Spotify only, with a Core Audio process tap. Other apps are never captured, and nothing is recorded to disk.
+- Captures only while a speaker is on in OwnTone. With every speaker off, or OwnTone stopped, Spotify plays on the Mac as usual.
+- Can also play on this Mac, delayed to match the speakers. The Mac's own volume and mute work as usual.
+
+**Needs:** macOS 26, the Xcode Command Line Tools (not the full Xcode), and OwnTone 29.1 or newer in `~/owntone_data` (or set `OWNTONE_DIR`).
+
+## Install
+
+Run `bash install.sh`. It builds the helper, tests it, and starts it and OwnTone at login. The first time a speaker is on, macOS asks to let the helper record system audio.
+
+`bash uninstall.sh` removes the helper and both login items. It keeps OwnTone.
+
+## Before you play anything
+
+Receivers can jump to full volume over AirPlay. Set a low `max_volume` for each speaker in `owntone.conf`. Don't give a speaker a `nickname` there: OwnTone 29.4 then ignores its `max_volume`.
+
+## Control
+
+`http://127.0.0.1:8378/v1/state`, with `Authorization: Bearer <key>`. The key is in `~/Library/Application Support/AirPlaySpotifyHelper/key`.
+
+- `GET` returns `mac`, `trimMs`, `delayMs`, `speakersOn`, `capturing`, `playing` and `error`.
+- `POST {"mac": true, "trimMs": 0}` turns this Mac's playback on and moves it later (or, if negative, earlier) in milliseconds.
+
+It listens on this Mac only, and every request needs the key.
+
+## Good to know
+
+- Play, pause and skip reach the speakers about 2 seconds late. OwnTone needs that time to keep them in sync.
+- After a rebuild, macOS asks for the audio permission again. Until you choose **Allow**, Spotify plays on the Mac.
+- Apps that route this Mac's sound, such as Elgato Wave Link, can keep playing Spotify on the Mac. Quit them while the speakers are on.
+- Each speaker's own volume control works too, but turning the speaker off and on goes back to its fader in OwnTone.
+
+`bash build.sh /tmp/helper && /tmp/helper --self-test` checks the timing and resampling without making a sound.

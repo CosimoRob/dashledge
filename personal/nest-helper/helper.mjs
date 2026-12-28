@@ -121,7 +121,7 @@ async function pair({code} = {}) {
   try {
     // The code itself proves this is the owner's device. Certificate findings are logged, not fatal,
     // because this helper does not download Matter's certificate registry.
-    const node = await controller.peers.commission({pairingCode, timeout: Seconds(90), onAttestationFailure: f => { console.log(`Attestation findings: ${f.length}`); return true; }});
+    const node = await controller.peers.commission({pairingCode, timeout: Seconds(90), onAttestationFailure: f => { for (const x of f) console.log(`Certificate note (${x.level}): ${x.type}: ${x.message}`); return true; }});
     if (!thermostatOf(node)) {
       await node.decommission().catch(() => node.delete());
       throw new Problem(400, 'That code belongs to a device that is not a thermostat.');
